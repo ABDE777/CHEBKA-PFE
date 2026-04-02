@@ -1,0 +1,10 @@
+{
+  "name": "pfe-chebka-backend",
+  "version": "1.0.0",
+  "description": "Backend logic for PFE platform",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {}
+}
