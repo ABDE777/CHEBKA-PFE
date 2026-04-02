@@ -23,6 +23,8 @@ CREATE TABLE users (
     username VARCHAR(100) UNIQUE,
     global_role VARCHAR(50) NOT NULL DEFAULT 'user'
         CHECK (global_role IN ('admin', 'user', 'company_rep', 'recruiter')),
+    subscription_tier VARCHAR(50) NOT NULL DEFAULT 'free'
+        CHECK (subscription_tier IN ('free', 'premium', 'enterprise')),
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     last_login_at TIMESTAMPTZ,
     deleted_at TIMESTAMPTZ,
@@ -318,6 +320,8 @@ CREATE TABLE task_assignments (
 CREATE TABLE chatrooms (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     project_id UUID REFERENCES projects(id) ON DELETE SET NULL,
+    room_type VARCHAR(50) NOT NULL DEFAULT 'project'
+        CHECK (room_type IN ('project', 'ai_assistant')),
     title VARCHAR(255) NOT NULL,
     created_by UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -455,7 +459,7 @@ CREATE TABLE documents (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     owner_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     related_entity_type VARCHAR(50)
-        CHECK (related_entity_type IN ('user', 'job_offer', 'project', 'company')),
+        CHECK (related_entity_type IN ('user', 'job_offer', 'project', 'company', 'chatroom')),
     related_entity_id UUID,
     document_type VARCHAR(50) NOT NULL
         CHECK (document_type IN ('cv', 'certificate', 'portfolio', 'company_doc', 'other')),
@@ -751,3 +755,22 @@ FROM projects
 WHERE status IN ('active', 'paused')
   AND visibility = 'public'
   AND deleted_at IS NULL;
+
+-- =========================================================
+-- NOTIFICATIONS SYSTEM (WebSockets)
+-- =========================================================
+
+CREATE TABLE notifications (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    type VARCHAR(50) NOT NULL
+        CHECK (type IN ('SYSTEM', 'MATCH', 'APPLICATION', 'MESSAGE', 'PROJECT')),
+    title VARCHAR(255) NOT NULL,
+    message TEXT NOT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    related_entity_type VARCHAR(50),
+    related_entity_id UUID,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_notifications_user_id ON notifications(user_id);
