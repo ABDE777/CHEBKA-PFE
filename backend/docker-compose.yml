@@ -5,8 +5,8 @@ services:
     image: ankane/pgvector:latest
     container_name: chebka_pgvector
     environment:
-      POSTGRES_USER: pfe_user
-      POSTGRES_PASSWORD: pfe_password
+      POSTGRES_USER: abde
+      POSTGRES_PASSWORD: Abde2006.
       POSTGRES_DB: chebka_db
     ports:
       - "5432:5432"
@@ -22,8 +22,8 @@ services:
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://db:5432/chebka_db
-      KC_DB_USERNAME: pfe_user
-      KC_DB_PASSWORD: pfe_password
+      KC_DB_USERNAME: abde
+      KC_DB_PASSWORD: Abde2006.
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: admin
     ports:
