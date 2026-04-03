@@ -3,8 +3,12 @@
   "version": "1.0.0",
   "description": "Backend logic for PFE platform",
   "main": "src/server.js",
+  "type": "module",
   "scripts": {
     "start": "node src/server.js"
   },
-  "dependencies": {}
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.2.1"
+  }
 }
