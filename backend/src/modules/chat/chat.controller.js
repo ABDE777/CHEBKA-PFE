@@ -3,11 +3,15 @@ import { syncUserWithDb } from '../users/user.service.js';
 
 export const getChatrooms = async (req, res) => {
   try {
+    console.log('Fetching chatrooms for user:', req.user?.sub);
     const user = await syncUserWithDb(req.user);
+    console.log('User ID from DB:', user.id);
     const chatrooms = await chatService.getChatroomsForUser(user.id);
+    console.log('Fetched chatrooms:', chatrooms.length);
     res.json(chatrooms);
   } catch (error) {
-    res.status(500).json({ message: 'Error fetching chatrooms' });
+    console.error('Error fetching chatrooms:', error);
+    res.status(500).json({ message: 'Error fetching chatrooms: ' + error.message });
   }
 };
 

@@ -42,27 +42,40 @@ export const getHistory = async (chatroomId, limit, cursor) => {
 };
 
 export const persistAndBroadcastMessage = async (io, chatroomId, senderId, content) => {
-  const message = await chatRepo.saveMessage(chatroomId, senderId, content);
+  try {
+    console.log('Saving message:', { chatroomId, senderId, content: content?.substring(0, 50) });
+    
+    const message = await chatRepo.saveMessage(chatroomId, senderId, content);
+    console.log('Message saved successfully:', message.id);
 
-  // Broadcast to room
-  io.to(`room:${chatroomId}`).emit('chat:message', message);
+    // Broadcast to room
+    io.to(`room:${chatroomId}`).emit('chat:message', message);
 
-  // Get all chatroom members to notify offline users
-  const members = await chatRepo.getUserChatrooms(senderId);
-  const chatroom = members.find(c => c.id === chatroomId);
-  if (chatroom) {
-    for (const member of chatroom.chatroom_members) {
-      if (member.user_id !== senderId) {
-        await notificationService.sendNotification(
-          member.user_id,
-          'new_message',
-          'Nouveau message',
-          `Vous avez reçu un nouveau message`,
-          { type: 'chatroom', id: chatroomId }
-        );
+    // Get all chatroom members to notify offline users
+    try {
+      const members = await chatRepo.getUserChatrooms(senderId);
+      const chatroom = members.find(c => c.id === chatroomId);
+      if (chatroom?.chatroom_members) {
+        for (const member of chatroom.chatroom_members) {
+          if (member.user_id !== senderId) {
+            await notificationService.sendNotification(
+              member.user_id,
+              'new_message',
+              'Nouveau message',
+              `Vous avez reçu un nouveau message`,
+              { type: 'chatroom', id: chatroomId }
+            );
+          }
+        }
       }
+    } catch (notifyError) {
+      console.error('Error sending notifications:', notifyError);
+      // Don't fail if notifications fail
     }
-  }
 
-  return message;
+    return message;
+  } catch (error) {
+    console.error('Error in persistAndBroadcastMessage:', error);
+    throw error;
+  }
 };

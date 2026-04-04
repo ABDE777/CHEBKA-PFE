@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useGetChatroomsQuery, useGetMessagesQuery, useStartDirectChatMutation } from './chatApiSlice';
 import { useKeycloakAuth } from '../../components/KeycloakProvider';
+import { useWebRTC } from '../../hooks/useWebRTC';
 import {
   connectSocket, disconnectSocket, joinChatroom, leaveChatroom,
   sendSocketMessage, onNewMessage, offNewMessage, emitTyping, onUserTyping
@@ -8,7 +9,7 @@ import {
 import {
   FiMessageSquare, FiSearch, FiPlus, FiMoreVertical, FiSend,
   FiPaperclip, FiSmile, FiPhone, FiVideo, FiInfo, FiArrowLeft,
-  FiCheck
+  FiCheck, FiPhoneOff, FiMic, FiMicOff, FiVideoOff, FiX
 } from 'react-icons/fi';
 import { format } from 'date-fns';
 
@@ -23,6 +24,8 @@ const ChatPage = () => {
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef(null);
   const typingTimeoutRef = useRef(null);
+  const localVideoRef = useRef(null);
+  const remoteVideoRef = useRef(null);
 
   const { username } = useKeycloakAuth();
   const { data: chatrooms, isLoading: loadingChatrooms } = useGetChatroomsQuery();
@@ -31,6 +34,23 @@ const ChatPage = () => {
     { skip: !selectedChatroom }
   );
   const [startDirectChat] = useStartDirectChatMutation();
+
+  // WebRTC hook for calls
+  const {
+    localStream,
+    remoteStream,
+    isCallActive,
+    isIncomingCall,
+    callType,
+    incomingCallData,
+    error: callError,
+    startCall,
+    acceptCall,
+    rejectCall,
+    endCall,
+    toggleMute,
+    toggleVideo,
+  } = useWebRTC();
 
   // Initialize socket connection
   useEffect(() => {
@@ -74,6 +94,19 @@ const ChatPage = () => {
     }
   }, [selectedChatroom, username]);
 
+  // Set video stream refs
+  useEffect(() => {
+    if (localVideoRef.current && localStream) {
+      localVideoRef.current.srcObject = localStream;
+    }
+  }, [localStream]);
+
+  useEffect(() => {
+    if (remoteVideoRef.current && remoteStream) {
+      remoteVideoRef.current.srcObject = remoteStream;
+    }
+  }, [remoteStream]);
+
   // Scroll to bottom on new messages
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -83,7 +116,21 @@ const ChatPage = () => {
     e.preventDefault();
     if (!messageInput.trim() || !selectedChatroom) return;
 
-    sendSocketMessage(selectedChatroom.id, messageInput.trim());
+    const messageContent = messageInput.trim();
+
+    // Optimistic update - add message immediately to UI
+    const optimisticMessage = {
+      id: `temp-${Date.now()}`,
+      content: messageContent,
+      sender_id: username,
+      chatroom_id: selectedChatroom.id,
+      created_at: new Date().toISOString(),
+      users: { username: username }
+    };
+    setMessages((prev) => [...prev, optimisticMessage]);
+
+    // Send via socket
+    sendSocketMessage(selectedChatroom.id, messageContent);
     setMessageInput('');
   };
 
@@ -279,10 +326,26 @@ const ChatPage = () => {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <button className="p-2 text-slate-500 hover:bg-slate-100 rounded-lg transition">
+              <button
+                onClick={() => startCall(selectedChatroom.id, 'audio')}
+                disabled={isCallActive}
+                className={`p-2 rounded-lg transition ${isCallActive
+                  ? 'text-slate-400 cursor-not-allowed'
+                  : 'text-slate-500 hover:bg-slate-100'
+                  }`}
+                title="Voice call"
+              >
                 <FiPhone size={18} />
               </button>
-              <button className="p-2 text-slate-500 hover:bg-slate-100 rounded-lg transition">
+              <button
+                onClick={() => startCall(selectedChatroom.id, 'video')}
+                disabled={isCallActive}
+                className={`p-2 rounded-lg transition ${isCallActive
+                  ? 'text-slate-400 cursor-not-allowed'
+                  : 'text-slate-500 hover:bg-slate-100'
+                  }`}
+                title="Video call"
+              >
                 <FiVideo size={18} />
               </button>
               <button className="p-2 text-slate-500 hover:bg-slate-100 rounded-lg transition">
@@ -403,45 +466,120 @@ const ChatPage = () => {
         </div>
       )}
 
-      {/* New Chat Modal */}
-      {showNewChatModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md">
-            <h2 className="text-lg font-bold text-slate-900 mb-4">Start New Conversation</h2>
-            <p className="text-slate-500 text-sm mb-2">Enter a name for the new conversation.</p>
-            <input
-              type="text"
-              value={conversationTitle}
-              onChange={(e) => {
-                setConversationTitle(e.target.value);
-                setTitleError('');
-              }}
-              placeholder="Conversation name"
-              className={`w-full px-4 py-3 bg-slate-100 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 mb-2 ${titleError ? 'border-red-300' : 'border-slate-200'
-                }`}
-            />
-            {titleError && (
-              <p className="text-red-500 text-sm mb-4">{titleError}</p>
-            )}
-            <div className="flex gap-3">
+      {/* Incoming Call Modal */}
+      {isIncomingCall && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl p-8 w-full max-w-sm text-center">
+            <div className="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <FiPhone size={36} className="text-blue-600" />
+            </div>
+            <h2 className="text-xl font-bold text-slate-900 mb-2">Incoming Call</h2>
+            <p className="text-slate-500 mb-6">
+              {incomingCallData?.callerName || 'Someone'} is calling you
+            </p>
+            <div className="flex gap-4">
               <button
-                onClick={() => {
-                  setShowNewChatModal(false);
-                  setConversationTitle('');
-                  setTitleError('');
-                }}
-                className="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-sm font-medium hover:bg-slate-200 transition"
+                onClick={rejectCall}
+                className="flex-1 py-3 bg-red-500 text-white rounded-xl font-medium hover:bg-red-600 transition flex items-center justify-center gap-2"
               >
-                Cancel
+                <FiX size={20} />
+                Decline
               </button>
               <button
-                onClick={handleStartNewChat}
-                disabled={!conversationTitle.trim()}
-                className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition disabled:opacity-50"
+                onClick={acceptCall}
+                className="flex-1 py-3 bg-green-500 text-white rounded-xl font-medium hover:bg-green-600 transition flex items-center justify-center gap-2"
               >
-                Create Chat
+                <FiPhone size={20} />
+                Accept
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Active Call Overlay */}
+      {isCallActive && (
+        <div className="fixed inset-0 bg-slate-900 z-50 flex flex-col">
+          {/* Call Header */}
+          <div className="flex items-center justify-between p-4 bg-slate-800">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white font-semibold">
+                {selectedChatroom?.title?.charAt(0).toUpperCase() || '?'}
+              </div>
+              <div>
+                <h3 className="text-white font-semibold">
+                  {selectedChatroom?.title || 'Call'}
+                </h3>
+                <p className="text-slate-400 text-xs">
+                  {callType === 'video' ? 'Video Call' : 'Voice Call'} • Connected
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={endCall}
+              className="p-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition"
+            >
+              <FiX size={20} />
+            </button>
+          </div>
+
+          {/* Video Area */}
+          <div className="flex-1 relative bg-slate-950 flex items-center justify-center">
+            {/* Remote Video (Full Screen) */}
+            <video
+              ref={remoteVideoRef}
+              autoPlay
+              playsInline
+              className={`w-full h-full object-cover ${callType === 'audio' ? 'hidden' : ''}`}
+            />
+
+            {/* Audio Only Indicator */}
+            {callType === 'audio' && (
+              <div className="text-center">
+                <div className="w-32 h-32 bg-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <FiPhone size={48} className="text-white" />
+                </div>
+                <p className="text-white text-xl font-semibold">Voice Call in Progress</p>
+              </div>
+            )}
+
+            {/* Local Video (Picture in Picture) */}
+            {callType === 'video' && (
+              <video
+                ref={localVideoRef}
+                autoPlay
+                playsInline
+                muted
+                className="absolute bottom-4 right-4 w-48 h-36 bg-slate-800 rounded-xl object-cover border-2 border-white shadow-lg"
+              />
+            )}
+          </div>
+
+          {/* Call Controls */}
+          <div className="p-6 bg-slate-800 flex items-center justify-center gap-6">
+            <button
+              onClick={toggleMute}
+              className="p-4 bg-slate-700 text-white rounded-full hover:bg-slate-600 transition"
+              title="Toggle Mute"
+            >
+              <FiMic size={24} />
+            </button>
+            {callType === 'video' && (
+              <button
+                onClick={toggleVideo}
+                className="p-4 bg-slate-700 text-white rounded-full hover:bg-slate-600 transition"
+                title="Toggle Video"
+              >
+                <FiVideo size={24} />
+              </button>
+            )}
+            <button
+              onClick={endCall}
+              className="p-4 bg-red-500 text-white rounded-full hover:bg-red-600 transition"
+              title="End Call"
+            >
+              <FiPhoneOff size={24} />
+            </button>
           </div>
         </div>
       )}

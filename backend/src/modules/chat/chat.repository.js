@@ -25,7 +25,7 @@ export const findDirectChatroom = async (userId1, userId2) => {
 };
 
 export const getUserChatrooms = async (userId) => {
-  return await prisma.chatrooms.findMany({
+  const chatrooms = await prisma.chatrooms.findMany({
     where: {
       chatroom_members: { some: { user_id: userId } },
     },
@@ -38,6 +38,16 @@ export const getUserChatrooms = async (userId) => {
     },
     orderBy: { created_at: 'desc' },
   });
+  
+  // Serialize BigInt ids in chat_messages
+  return chatrooms.map(room => ({
+    ...room,
+    chat_messages: room.chat_messages?.map(m => ({
+      ...m,
+      id: m.id.toString(),
+      reply_to_id: m.reply_to_id?.toString() ?? null
+    })) || []
+  }));
 };
 
 export const addMemberToChatroom = async (chatroomId, userId) => {

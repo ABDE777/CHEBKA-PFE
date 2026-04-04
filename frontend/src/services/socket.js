@@ -52,7 +52,7 @@ export const leaveChatroom = (chatroomId) => {
 
 export const sendSocketMessage = (chatroomId, content, messageType = 'text') => {
   if (socket?.connected) {
-    socket.emit('send_message', {
+    socket.emit('chat:send', {
       chatroomId,
       content,
       messageType,
