@@ -146,6 +146,96 @@ Lists all partner universities and their faculties.
 
 ---
 
+## 📰 Feed & Interactions
+Managed in `src/modules/feed` and `src/modules/interactions`.
+
+#### `GET /api/v1/feed`
+Retrieves the global chronological feed and latest activities.
+- **Response (200)**:
+```json
+{
+  "projects": [],
+  "timestamp": "2026-04-04T16:51:45.579Z"
+}
+```
+
+#### `POST /api/v1/interactions/projects/{projectId}/like`
+Toggles a like on a targeted project. Handles 404 gracefully if project is not found.
+- **Response (200) Success**: `{"message": "Liked"}`
+- **Response (404) Error**: `{"message": "Project not found or invalid ID"}`
+
+---
+
+## 💬 Communications
+Managed in `src/modules/chat` and `src/modules/notifications`.
+
+#### `GET /api/v1/chat`
+Lists all active chatrooms for the authenticated user.
+- **Response (200)**: `Array<ChatRoom>`
+
+#### `GET /api/v1/notifications`
+Retrieves the user's notification history.
+- **Response (200)**: `Array<Notification>`
+
+---
+
+## 📅 Events
+Managed in `src/modules/events`.
+
+#### `GET /api/v1/events`
+Lists upcoming hackathons, seminars, and networking events.
+- **Response (200)**:
+```json
+{
+  "items": [],
+  "total": 0,
+  "skip": 0,
+  "take": 10
+}
+```
+
+---
+
+## 🗂️ Documents & CV Generator
+Managed in `src/modules/documents`.
+
+#### `GET /api/v1/documents/me`
+Fetches all documents (portfolios, exported resumes) uploaded by the user. Supported by custom local storage middleware.
+- **Response (200)**: `Array<Document>`
+
+#### `GET /api/v1/documents/generate-cv`
+Generates a downloadable PDF CV based on the user's filled profile data.
+- **Response (200)**: Binary PDF File stream
+
+---
+
+## 🎛️ Admin Dashboard & Moderation
+Managed in `src/modules/admin`. **Requires Global Role: Admin**.
+
+#### `GET /api/v1/admin/stats`
+Fetches high-level metrics for the platform. Denies access (`403 Forbidden`) if standard student/recruiter attempts to fetch.
+- **Response (200)**:
+```json
+{
+  "overview": {
+    "users": 3,
+    "projects": 0,
+    "jobs": 1,
+    "events": 0,
+    "companies": 1
+  },
+  "userDistribution": [
+    { "role": "admin", "count": 1 }
+  ]
+}
+```
+
+#### `GET /api/v1/admin/reports`
+Lists tickets representing reported user content for moderation. 
+- **Response (200)**: `Array<Report>`
+
+---
+
 ## 🚨 Error Handling
 
 The API returns standardized JSON error responses.

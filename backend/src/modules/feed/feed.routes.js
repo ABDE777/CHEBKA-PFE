@@ -3,7 +3,23 @@ import * as projectService from '../projects/project.service.js';
 
 const router = Router();
 
-// GET /api/v1/feed -> Returns the latest public projects and activities
+/**
+ * @swagger
+ * tags:
+ *   name: Feed
+ *   description: Global timeline and project feed
+ */
+
+/**
+ * @swagger
+ * /api/v1/feed:
+ *   get:
+ *     summary: Retrieves the latest public projects and activities
+ *     tags: [Feed]
+ *     responses:
+ *       200:
+ *         description: Feed retrieved successfully
+ */
 router.get('/', async (req, res) => {
   try {
     const projects = await projectService.getAllProjects({ limit: 10 });

@@ -90,6 +90,25 @@ async function main() {
   // --- ERROR CASES ---
   await testEndpoint('Not Found Error', 'GET', '/non-existent-route', 'student');
 
+  // --- INTERACTIONS & FEED ---
+  await testEndpoint('Get Global Feed', 'GET', '/feed', 'student');
+  await testEndpoint('Toggle Project Like (Dummy ID)', 'POST', '/interactions/projects/00000000-0000-0000-0000-000000000000/like', 'student');
+
+  // --- COMM & NOTIFICATIONS ---
+  await testEndpoint('Get Chatrooms', 'GET', '/chat', 'student');
+  await testEndpoint('Get Notifications', 'GET', '/notifications', 'student');
+
+  // --- EVENTS ---
+  await testEndpoint('List Events', 'GET', '/events', 'student');
+
+  // --- DOCUMENTS ---
+  await testEndpoint('Get My Documents', 'GET', '/documents/me', 'student');
+
+  // --- ADMIN ---
+  await testEndpoint('Get Dashboard Stats (Admin)', 'GET', '/admin/stats', 'admin');
+  await testEndpoint('List Reports (Admin)', 'GET', '/admin/reports', 'admin');
+  await testEndpoint('Get Dashboard Stats (Student - Should Fail)', 'GET', '/admin/stats', 'student');
+
   // Finalize
   fs.writeFileSync('./api_results.json', JSON.stringify(results, null, 2));
   console.log('--- API Validation Completed. Results saved to api_results.json ---');

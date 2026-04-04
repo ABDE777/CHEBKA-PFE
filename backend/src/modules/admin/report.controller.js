@@ -1,11 +1,9 @@
 import * as reportService from './report.service.js';
-import { syncUserWithDb } from '../users/user.service.js';
 
 export const reportContent = async (req, res) => {
   const { target_type, target_id, reason } = req.body;
   try {
-    const user = await syncUserWithDb(req.user);
-    const report = await reportService.createReport(user.id, {
+    const report = await reportService.createReport(req.user.id, {
       target_type,
       target_id,
       reason
@@ -30,8 +28,7 @@ export const updateReport = async (req, res) => {
   const { id } = req.params;
   const { status } = req.body;
   try {
-    const user = await syncUserWithDb(req.user);
-    const result = await reportService.resolveReport(user.id, id, status);
+    const result = await reportService.resolveReport(req.user.id, id, status);
     res.json(result);
   } catch (error) {
     res.status(400).json({ message: 'Error resolving report' });

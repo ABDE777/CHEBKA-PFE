@@ -13,10 +13,10 @@
       "global_role": "admin",
       "subscription_tier": "free",
       "is_active": true,
-      "last_login_at": "2026-04-04T15:18:04.018Z",
+      "last_login_at": "2026-04-04T16:51:44.474Z",
       "deleted_at": null,
       "created_at": "2026-04-03T22:25:42.196Z",
-      "updated_at": "2026-04-04T15:18:03.924Z",
+      "updated_at": "2026-04-04T16:51:44.372Z",
       "profiles": {
         "id": "81a9082b-ebf9-4b28-abe1-bc7d7bc47c7a",
         "user_id": "ad8790ee-b4f7-4907-8323-db48f437ba72",
@@ -51,10 +51,10 @@
       "global_role": "user",
       "subscription_tier": "free",
       "is_active": true,
-      "last_login_at": "2026-04-04T15:18:04.127Z",
+      "last_login_at": "2026-04-04T16:51:44.594Z",
       "deleted_at": null,
       "created_at": "2026-04-03T22:25:42.196Z",
-      "updated_at": "2026-04-04T15:18:04.118Z",
+      "updated_at": "2026-04-04T16:51:44.590Z",
       "profiles": {
         "id": "ad2241e4-fe3d-4180-83ff-fa694fecbe36",
         "user_id": "6bb251ae-d84f-4f15-9aba-de0cef09a7a4",
@@ -101,10 +101,10 @@
       "global_role": "admin",
       "subscription_tier": "free",
       "is_active": true,
-      "last_login_at": "2026-04-04T15:18:04.171Z",
+      "last_login_at": "2026-04-04T16:51:44.648Z",
       "deleted_at": null,
       "created_at": "2026-04-03T22:25:42.196Z",
-      "updated_at": "2026-04-04T15:18:04.165Z",
+      "updated_at": "2026-04-04T16:51:44.642Z",
       "profiles": {
         "id": "81a9082b-ebf9-4b28-abe1-bc7d7bc47c7a",
         "user_id": "ad8790ee-b4f7-4907-8323-db48f437ba72",
@@ -139,10 +139,10 @@
       "global_role": "user",
       "subscription_tier": "free",
       "is_active": true,
-      "last_login_at": "2026-04-04T15:18:04.209Z",
+      "last_login_at": "2026-04-04T16:51:44.688Z",
       "deleted_at": null,
       "created_at": "2026-04-03T22:25:42.196Z",
-      "updated_at": "2026-04-04T15:18:04.200Z",
+      "updated_at": "2026-04-04T16:51:44.685Z",
       "profiles": {
         "id": "ad2241e4-fe3d-4180-83ff-fa694fecbe36",
         "user_id": "6bb251ae-d84f-4f15-9aba-de0cef09a7a4",
@@ -374,6 +374,115 @@
       "code": 404,
       "message": "Ressource non trouvée",
       "stack": "Error: Ressource non trouvée\n    at notFound (file:///C:/Users/mazgo/Documents/PFE%20CHEBKA/NEW-NODE/backend/src/middlewares/notFound.js:8:8)\n    at Layer.handleRequest (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at trimPrefix (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:342:13)\n    at C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:297:9\n    at processParams (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:582:12)\n    at next (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:291:5)\n    at C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:688:15\n    at next (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:276:14)\n    at router.handle (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:186:3)\n    at router (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:60:12)"
+    }
+  },
+  {
+    "name": "Get Global Feed",
+    "method": "GET",
+    "path": "/feed",
+    "tokenType": "student",
+    "status": 200,
+    "data": {
+      "projects": [],
+      "timestamp": "2026-04-04T16:51:45.579Z"
+    }
+  },
+  {
+    "name": "Toggle Project Like (Dummy ID)",
+    "method": "POST",
+    "path": "/interactions/projects/00000000-0000-0000-0000-000000000000/like",
+    "tokenType": "student",
+    "status": 404,
+    "data": {
+      "message": "Project not found or invalid ID"
+    }
+  },
+  {
+    "name": "Get Chatrooms",
+    "method": "GET",
+    "path": "/chat",
+    "tokenType": "student",
+    "status": 200,
+    "data": []
+  },
+  {
+    "name": "Get Notifications",
+    "method": "GET",
+    "path": "/notifications",
+    "tokenType": "student",
+    "status": 200,
+    "data": []
+  },
+  {
+    "name": "List Events",
+    "method": "GET",
+    "path": "/events",
+    "tokenType": "student",
+    "status": 200,
+    "data": {
+      "items": [],
+      "total": 0,
+      "skip": 0,
+      "take": 10
+    }
+  },
+  {
+    "name": "Get My Documents",
+    "method": "GET",
+    "path": "/documents/me",
+    "tokenType": "student",
+    "status": 200,
+    "data": []
+  },
+  {
+    "name": "Get Dashboard Stats (Admin)",
+    "method": "GET",
+    "path": "/admin/stats",
+    "tokenType": "admin",
+    "status": 200,
+    "data": {
+      "overview": {
+        "users": 3,
+        "projects": 0,
+        "jobs": 1,
+        "events": 0,
+        "companies": 1
+      },
+      "userDistribution": [
+        {
+          "role": "recruiter",
+          "count": 1
+        },
+        {
+          "role": "admin",
+          "count": 1
+        },
+        {
+          "role": "user",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "List Reports (Admin)",
+    "method": "GET",
+    "path": "/admin/reports",
+    "tokenType": "admin",
+    "status": 200,
+    "data": []
+  },
+  {
+    "name": "Get Dashboard Stats (Student - Should Fail)",
+    "method": "GET",
+    "path": "/admin/stats",
+    "tokenType": "student",
+    "status": 403,
+    "data": {
+      "message": "Forbidden: insufficient permissions",
+      "requiredRoles": [
+        "admin"
+      ]
     }
   }
 ]

@@ -13,7 +13,7 @@ export const findById = async (id) => {
 export const findByUserId = async (userId) => {
   return await prisma.documents.findMany({
     where: { owner_user_id: userId },
-    orderBy: { uploaded_at: 'desc' }
+    orderBy: { created_at: 'desc' }
   });
 };
 

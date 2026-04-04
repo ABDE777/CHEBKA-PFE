@@ -42,6 +42,21 @@ router.get('/', getProjects);
  */
 router.post('/', authenticate, requireTier('premium'), createProject);
 
+/**
+ * @swagger
+ * /api/v1/projects/{id}:
+ *   get:
+ *     summary: Get details of a specific project
+ *     tags: [Projects]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: 'string' }
+ *     responses:
+ *       200:
+ *         description: Project details
+ */
 router.get('/:id', getProjectById);
 
 /**

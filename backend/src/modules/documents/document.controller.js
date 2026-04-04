@@ -1,14 +1,12 @@
 import * as documentService from './document.service.js';
 import * as ocrService from './document.ocr.js';
 import * as cvGenerator from './cvGenerator.service.js';
-import { syncUserWithDb } from '../users/user.service.js';
 import prisma from '../../database/prisma.js';
 
 export const upload = async (req, res) => {
   try {
-    const user = await syncUserWithDb(req.user);
     // documentService.uploadMiddleware places the file locally inside req.file
-    const doc = await documentService.uploadDocument(user.id, req.file);
+    const doc = await documentService.uploadDocument(req.user.id, req.file);
     res.status(201).json(doc);
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -17,8 +15,7 @@ export const upload = async (req, res) => {
 
 export const getMyDocuments = async (req, res) => {
   try {
-    const user = await syncUserWithDb(req.user);
-    const docs = await documentService.getUserDocuments(user.id);
+    const docs = await documentService.getUserDocuments(req.user.id);
     res.json(docs);
   } catch (error) {
     res.status(500).json({ message: 'Error fetching documents' });
@@ -27,9 +24,10 @@ export const getMyDocuments = async (req, res) => {
 
 export const generateMyCV = async (req, res) => {
   try {
-    const user = await syncUserWithDb(req.user);
-    const profile = await prisma.profiles.findUnique({ where: { user_id: user.id } });
-    const skills = await prisma.user_skills.findMany({ where: { user_id: user.id } });
+    // We fetch the user to get username
+    const user = await prisma.users.findUnique({ where: { id: req.user.id } });
+    const profile = await prisma.profiles.findUnique({ where: { user_id: req.user.id } });
+    const skills = await prisma.user_skills.findMany({ where: { user_id: req.user.id } });
     
     const pdfBuffer = await cvGenerator.generateCVBuffer(user, profile, skills);
     

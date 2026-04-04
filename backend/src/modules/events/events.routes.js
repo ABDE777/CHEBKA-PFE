@@ -25,6 +25,21 @@ const router = Router();
 router.get('/', getEvents);
 router.post('/', authMiddleware, createEvent);
 
+/**
+ * @swagger
+ * /api/v1/events/{id}:
+ *   get:
+ *     summary: Get details of a specific event
+ *     tags: [Events]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: 'string' }
+ *     responses:
+ *       200:
+ *         description: Event details
+ */
 router.get('/:id', getEvent);
 
 /**
@@ -47,6 +62,18 @@ router.get('/:id', getEvent);
  */
 router.post('/:id/register', authMiddleware, register);
 
+/**
+ * @swagger
+ * /api/v1/events/registrations/me:
+ *   get:
+ *     summary: Get all events the user is registered for
+ *     tags: [Events]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Array of event registrations
+ */
 router.get('/registrations/me', authMiddleware, getMyRegistrations);
 
 export default router;

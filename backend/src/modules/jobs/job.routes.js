@@ -37,6 +37,21 @@ const router = Router();
 // --- Jobs Routes ---
 // Publicly viewable jobs
 router.get('/', validateRequest({ query: listJobsQuerySchema }), getJobs);
+/**
+ * @swagger
+ * /api/v1/jobs/{id}:
+ *   get:
+ *     summary: Get details of a specific job offer
+ *     tags: [Jobs]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: 'string' }
+ *     responses:
+ *       200:
+ *         description: Job details
+ */
 router.get('/:id', validateRequest({ params: jobIdParamsSchema }), getJobById);
 
 // Protected actions on Jobs (Recruiters/company_rep)
@@ -47,6 +62,23 @@ router.post(
   validateRequest({ body: createJobBodySchema }),
   createJob
 );
+/**
+ * @swagger
+ * /api/v1/jobs/{id}/close:
+ *   patch:
+ *     summary: Close an active job offer
+ *     tags: [Jobs]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: 'string' }
+ *     responses:
+ *       200:
+ *         description: Job closed successfully
+ */
 router.patch(
   '/:id/close',
   authenticate,
@@ -54,6 +86,23 @@ router.patch(
   validateRequest({ params: jobIdParamsSchema }),
   closeJob
 );
+/**
+ * @swagger
+ * /api/v1/jobs/{jobId}/applicants:
+ *   get:
+ *     summary: Get all applicants for a specific job offer (Recruiter only)
+ *     tags: [Jobs]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: jobId
+ *         required: true
+ *         schema: { type: 'string' }
+ *     responses:
+ *       200:
+ *         description: Array of applicants
+ */
 router.get(
   '/:jobId/applicants',
   authenticate,
@@ -61,6 +110,30 @@ router.get(
   validateRequest({ params: applicationJobIdParamsSchema }),
   getApplicantsForJob
 );
+/**
+ * @swagger
+ * /api/v1/jobs/applications/{applicationId}/status:
+ *   patch:
+ *     summary: Update the status of a specific job application (Recruiter only)
+ *     tags: [Jobs]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: applicationId
+ *         required: true
+ *         schema: { type: 'string' }
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               status: { type: 'string', enum: [reviewing, accepted, rejected] }
+ *     responses:
+ *       200:
+ *         description: Application status updated
+ */
 router.patch(
   '/applications/:applicationId/status',
   authenticate,

@@ -2,24 +2,26 @@ import prisma from '../../database/prisma.js';
 import { sendNotification } from '../notifications/notification.service.js';
 
 export const toggleLike = async (userId, projectId) => {
-  const existingLike = await prisma.project_likes.findUnique({
-    where: {
-      project_id_user_id: { project_id: projectId, user_id: userId }
-    }
-  });
+  try {
+    const existingLike = await prisma.project_likes.findUnique({
+      where: {
+        project_id_user_id: { project_id: projectId, user_id: userId }
+      }
+    });
 
-  if (existingLike) {
-    // Unlike - no notification needed
-    return await prisma.project_likes.delete({ where: { id: existingLike.id } });
-  }
-
-  // Like - notify project owner
-  const like = await prisma.project_likes.create({
-    data: { project_id: projectId, user_id: userId },
-    include: {
-      projects: { select: { owner_user_id: true, title: true } },
+    if (existingLike) {
+      // Unlike - no notification needed
+      return await prisma.project_likes.delete({ where: { id: existingLike.id } });
     }
-  });
+
+    // Like - notify project owner
+    const like = await prisma.project_likes.create({
+      data: { project_id: projectId, user_id: userId },
+      include: {
+        projects: { select: { owner_user_id: true, title: true } },
+      }
+    });
+
 
   // Don't notify if user is liking their own project
   if (like.projects.owner_user_id !== userId) {
@@ -33,6 +35,9 @@ export const toggleLike = async (userId, projectId) => {
   }
 
   return like;
+  } catch (error) {
+    throw new Error('Project not found or invalid ID');
+  }
 };
 
 export const addComment = async (userId, projectId, content) => {
