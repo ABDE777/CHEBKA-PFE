@@ -5,6 +5,24 @@ import { authMiddleware } from '../../middlewares/auth.middleware.js';
 
 const router = Router();
 
+/**
+ * @swagger
+ * /api/v1/jobs:
+ *   get:
+ *     summary: List all public job offers
+ *     tags: [Jobs]
+ *     responses:
+ *       200:
+ *         description: Output the list of jobs
+ *   post:
+ *     summary: Create a new job offer
+ *     tags: [Jobs]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Job created
+ */
 // --- Jobs Routes ---
 // Publicly viewable jobs
 router.get('/', getJobs);

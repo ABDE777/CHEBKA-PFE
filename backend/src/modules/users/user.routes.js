@@ -4,6 +4,18 @@ import { authMiddleware } from '../../middlewares/auth.middleware.js';
 
 const router = Router();
 
+/**
+ * @swagger
+ * /api/v1/users/me:
+ *   get:
+ *     summary: Retrieve currently authenticated user profile
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: OK
+ */
 // GET /api/v1/users/me -> Get current user full data
 router.get('/me', authMiddleware, getMe);
 
