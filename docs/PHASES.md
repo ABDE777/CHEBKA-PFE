@@ -202,57 +202,78 @@ backend/src/
 
 ---
 
-## 🔜 Phase 5 — Offres d'Emploi, Candidatures & Recommandations IA
+## ✅ Phase 5 — Offres d'Emploi, Candidatures & Recommandations IA
 
 **Objectif** : Connecter les étudiants aux opportunités professionnelles via un système de matching intelligent.
 
-### À implémenter
+### Ce qui a été fait
 
-#### Tables Prisma existantes (à brancher)
-- `job_offers` — Offres créées par les entreprises/recruteurs
-- `job_applications` — Candidatures des étudiants
-- `job_offer_skills` / `job_offer_soft_skills` — Compétences requises
-- `user_job_recommendations` — Score de matching IA
-- `user_project_recommendations` — Recommandations de projets
+#### API Offres d'Emploi (`/api/v1/jobs`)
+- **Listing & Recherche** : `GET /` avec filtres de type d'offre et statut.
+- **Détail** : `GET /:id` avec les compétences requises.
+- **Gestion** : `POST /` (création) et `PATCH /:id/close` (clôture).
+- **Candidatures** : `POST /:id/apply` pour postuler, avec notifications temps-réel au recruteur.
+- **Suivi** : `GET /applications/me` et `GET /:id/applicants`.
 
-#### API Offres d'Emploi
-```
-GET  /api/v1/jobs              ← liste avec filtres (niveau, type, salaire)
-GET  /api/v1/jobs/:id          ← détail d'une offre
-POST /api/v1/jobs              ← créer une offre (company_rep/recruiter)
-POST /api/v1/jobs/:id/apply    ← postuler
-GET  /api/v1/jobs/my-applications ← mes candidatures
-```
+#### API Recommandations (`/api/v1/recommendations`)
+- **Matching Jobs** : `GET /jobs` — calcule un score de matching % basé sur les `user_skills`.
+- **Candidats** : `GET /jobs/:id/candidates` — propose les meilleurs profils pour une offre.
 
-#### API Recommandations
+### Fichiers Clés
 ```
-GET /api/v1/recommendations/jobs     ← Offres recommandées pour l'utilisateur
-GET /api/v1/recommendations/projects ← Projets recommandés
-GET /api/v1/recommendations/users    ← Profils similaires
-```
-
-#### API Recherche
-```
-GET /api/v1/search?q=react&type=users,projects,jobs
+backend/src/modules/
+├── jobs/
+│   ├── job.repository.js
+│   ├── job.service.js
+│   ├── application.service.js
+│   └── job.routes.js
+└── recommendations/
+    ├── recommendation.service.js   ← Algorithme de matching (fallback SQL/Embeddings)
+    └── recommendation.routes.js
 ```
 
 ---
 
-## 🔜 Phase 6 — Événements, Documents & CV Builder
+## ✅ Phase 6 — Événements & Documents (Upload & OCR)
 
 **Objectif** : Enrichir la plateforme avec la gestion d'événements et les outils de présentation.
 
-### À implémenter
+### Ce qui a été fait
 
-#### Événements
-- Conférences, hackathons, job fairs
-- Inscription en un clic
-- Notifications de rappel
+#### Événements (`/api/v1/events`)
+- **Listing** : `GET /` pour les hackathons, salons et conférences.
+- **Inscription** : `POST /:id/register` avec gestion des places limitées (capacité).
+- **Notifications** : Alertes temps-réel aux organisateurs lors des inscriptions.
 
-#### Documents & CV
-- Upload de CV (PDF)
-- Génération automatique de CV depuis le profil
-- OCR pour extraire les informations d'un CV uploadé
+#### Documents (`/api/v1/documents`)
+- **Upload Physique** : Intégration de `multer` pour sauvegarder les CV/PDF dans `uploads/documents/`.
+- **Métadonnées** : Stockage du chemin, type MIME et taille en base de données.
+- **Infrastructure IA (Stubs)** : Préparation des services `document.ocr.js` et `cvGenerator.service.js`.
+
+### Fichiers Clés
+```
+backend/src/modules/
+├── events/
+│   ├── event.repository.js
+│   ├── event.service.js
+│   ├── registration.service.js
+│   └── events.routes.js
+└── documents/
+    ├── document.repository.js
+    ├── document.service.js   ← Configuration Multer
+    └── documents.routes.js
+```
+
+---
+
+## 🔝 Phase 6.5 — Documentation Interactive (Swagger)
+
+**Objectif** : Faciliter le développement Frontend en exposant l'API via OpenAPI.
+
+### Ce qui a été fait
+- **Interface UI** : Accessible sur `/api-docs`.
+- **Annotations JSDoc** : Toutes les routes majeures sont documentées (Users, Academic, Projects, Jobs, Events, Documents).
+- **Sécurité** : Support de `BearerAuth` pour tester avec les tokens Keycloak.
 
 ---
 

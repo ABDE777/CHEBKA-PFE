@@ -8,19 +8,22 @@ import chatRoutes from '../modules/chat/chat.routes.js';
 import notificationRoutes from '../modules/notifications/notification.routes.js';
 import jobRoutes from '../modules/jobs/job.routes.js';
 import recommendationRoutes from '../modules/recommendations/recommendation.routes.js';
+import eventsRoutes from '../modules/events/events.routes.js';
+import documentsRoutes from '../modules/documents/documents.routes.js';
 
 
 const router = Router()
 
-router.use('v1/users', userRoutes);
-router.use('v1/academic', academicRoutes);
-router.use('v1/projects', projectRoutes);
-router.use('v1/interactions', interactionRoutes);
-router.use('v1/feed', feedRoutes);
-router.use('v1/chat', chatRoutes);
-router.use('v1/notifications', notificationRoutes);
-router.use('v1/jobs', jobRoutes);
-router.use('v1/recommendations', recommendationRoutes);
+router.use('/v1/users', userRoutes);
+router.use('/v1/academic', academicRoutes);
+router.use('/v1/projects', projectRoutes);
+router.use('/v1/interactions', interactionRoutes);
+router.use('/v1/feed', feedRoutes);
+router.use('/v1/chat', chatRoutes);
+router.use('/v1/notifications', notificationRoutes);
+router.use('/v1/jobs', jobRoutes);
+router.use('/v1/recommendations', recommendationRoutes);
+router.use('/v1/events', eventsRoutes);
+router.use('/v1/documents', documentsRoutes);
 
-
-export default Router
+export default router;
