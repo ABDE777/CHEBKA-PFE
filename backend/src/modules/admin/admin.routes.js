@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import { getStats, listVerificationRequests, verifyCompany } from './admin.controller.js';
 import { listReports, updateReport } from './report.controller.js';
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import { authenticate } from '../../middlewares/authenticate.js';
 import requireRole from '../../middlewares/requireRole.js';
 
 const router = Router();
 
 // Applying admin protection to all routes in this module
-router.use(authMiddleware);
+router.use(authenticate);
 router.use(requireRole('admin'));
 
 /**

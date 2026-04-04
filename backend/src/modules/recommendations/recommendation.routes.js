@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { getJobRecommendationsForMe, getCandidateRecommendationsForJob } from './recommendation.controller.js';
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import { authenticate } from '../../middlewares/authenticate.js';
 
 const router = Router();
 
@@ -29,7 +29,7 @@ const router = Router();
  *               type: array
  *               items: { $ref: '#/components/schemas/Job' }
  */
-router.get('/jobs', authMiddleware, getJobRecommendationsForMe);
+router.get('/jobs', authenticate, getJobRecommendationsForMe);
 
 /**
  * @swagger
@@ -49,6 +49,6 @@ router.get('/jobs', authMiddleware, getJobRecommendationsForMe);
  *       200:
  *         description: List of the best matching user profiles
  */
-router.get('/jobs/:jobId/candidates', authMiddleware, getCandidateRecommendationsForJob);
+router.get('/jobs/:jobId/candidates', authenticate, getCandidateRecommendationsForJob);
 
 export default router;

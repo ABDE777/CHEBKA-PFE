@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getMe, updateProfile, addSkill, removeSkill, getProfile } from './user.controller.js';
+import { getMe, updateProfile, addSkill, removeSkill, getProfile, getSkills } from './user.controller.js';
 import { authenticate } from '../../middlewares/authenticate.js';
 
 const router = Router();
@@ -54,6 +54,39 @@ router.get('/profile', getProfile);
  *         description: Profile updated successfully
  */
 router.patch('/profile', updateProfile);
+
+/**
+ * @swagger
+ * /api/v1/users/skills:
+ *   get:
+ *     summary: List all available skills for autocomplete
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search term to filter skills
+ *     responses:
+ *       200:
+ *         description: List of skills
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id:
+ *                     type: string
+ *                   name:
+ *                     type: string
+ *                   category:
+ *                     type: string
+ */
+router.get('/skills', getSkills);
 
 /**
  * @swagger

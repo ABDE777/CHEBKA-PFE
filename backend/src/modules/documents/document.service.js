@@ -36,17 +36,18 @@ export const uploadDocument = async (userId, fileDetails) => {
   if (!fileDetails) throw new Error('No file provided');
 
   let docType = 'other';
-  if (fileDetails.mimetype === 'application/pdf') docType = 'resume'; // For now assume PDFs are resumes or portfolios
+  if (fileDetails.mimetype === 'application/pdf') docType = 'cv'; // For now assume PDFs are resumes or portfolios
 
   // Save document reference with metadata to the database
   return await documentRepo.create({
     owner_user_id: userId,
     document_type: docType,
-    file_path: fileDetails.path,
-    file_name: fileDetails.originalname,
-    file_size_bytes: fileDetails.size,
+    file_url: fileDetails.path,
+    original_filename: fileDetails.originalname,
+    stored_filename: fileDetails.filename,
+    file_size: fileDetails.size,
     mime_type: fileDetails.mimetype,
-    status: 'uploaded'
+    parse_status: 'pending' // pending OCR
   });
 };
 

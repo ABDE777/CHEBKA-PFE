@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { getChatrooms, getMessages, startDirectChat } from './chat.controller.js';
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import { authenticate } from '../../middlewares/authenticate.js';
 
 const router = Router();
 
@@ -23,7 +23,7 @@ const router = Router();
  *       200:
  *         description: List of chatrooms
  */
-router.get('/', authMiddleware, getChatrooms);
+router.get('/', authenticate, getChatrooms);
 
 /**
  * @swagger
@@ -42,7 +42,7 @@ router.get('/', authMiddleware, getChatrooms);
  *       200:
  *         description: Array of message objects
  */
-router.get('/:chatroomId/messages', authMiddleware, getMessages);
+router.get('/:chatroomId/messages', authenticate, getMessages);
 
 /**
  * @swagger
@@ -63,6 +63,6 @@ router.get('/:chatroomId/messages', authMiddleware, getMessages);
  *       201:
  *         description: Chatroom created or returned
  */
-router.post('/direct', authMiddleware, startDirectChat);
+router.post('/direct', authenticate, startDirectChat);
 
 export default router;

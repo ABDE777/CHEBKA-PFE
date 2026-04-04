@@ -7,7 +7,12 @@ export const upload = async (req, res) => {
   try {
     // documentService.uploadMiddleware places the file locally inside req.file
     const doc = await documentService.uploadDocument(req.user.id, req.file);
-    res.status(201).json(doc);
+    // Convert BigInt to Number for JSON serialization
+    const serializedDoc = {
+      ...doc,
+      file_size: doc.file_size ? Number(doc.file_size) : null,
+    };
+    res.status(201).json(serializedDoc);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
@@ -16,9 +21,14 @@ export const upload = async (req, res) => {
 export const getMyDocuments = async (req, res) => {
   try {
     const docs = await documentService.getUserDocuments(req.user.id);
-    res.json(docs);
+    // Convert BigInt to Number for JSON serialization
+    const serializedDocs = docs.map(doc => ({
+      ...doc,
+      file_size: doc.file_size ? Number(doc.file_size) : null,
+    }));
+    res.json(serializedDocs);
   } catch (error) {
-    res.status(500).json({ message: 'Error fetching documents' });
+    res.status(500).json({ message: error.message, stack: error.stack });
   }
 };
 
@@ -39,7 +49,7 @@ export const generateMyCV = async (req, res) => {
     res.end(pdfBuffer);
   } catch (error) {
     console.error('CV Generation error:', error);
-    res.status(500).json({ message: 'Error generating CV' });
+    res.status(500).json({ message: error.message, stack: error.stack });
   }
 };
 
@@ -49,12 +59,12 @@ export const processDocumentOCR = async (req, res) => {
     const doc = await prisma.documents.findUnique({ where: { id } });
     if (!doc) return res.status(404).json({ message: 'Document not found' });
     
-    const text = await ocrService.extractText(doc.file_path, doc.mime_type);
+    const text = await ocrService.extractText(doc.file_url, doc.mime_type);
     
     // Update document with extracted text (assuming we have a field for it or just returning it)
     res.json({ text });
   } catch (error) {
     console.error('OCR Process error:', error);
-    res.status(500).json({ message: 'Error processing OCR' });
+    res.status(500).json({ message: error.message, stack: error.stack });
   }
 };

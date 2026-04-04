@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { reportContent } from './report.controller.js';
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import { authenticate } from '../../middlewares/authenticate.js';
 
 const router = Router();
 
@@ -31,6 +31,6 @@ const router = Router();
  *       201:
  *         description: Report submitted
  */
-router.post('/', authMiddleware, reportContent);
+router.post('/', authenticate, reportContent);
 
 export default router;

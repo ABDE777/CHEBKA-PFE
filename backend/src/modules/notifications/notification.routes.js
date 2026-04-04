@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { getNotifications, markRead, markAllRead } from './notification.controller.js';
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import { authenticate } from '../../middlewares/authenticate.js';
 
 const router = Router();
 
@@ -23,7 +23,7 @@ const router = Router();
  *       200:
  *         description: List of notifications
  */
-router.get('/', authMiddleware, getNotifications);
+router.get('/', authenticate, getNotifications);
 
 /**
  * @swagger
@@ -42,7 +42,7 @@ router.get('/', authMiddleware, getNotifications);
  *       200:
  *         description: Notification updated
  */
-router.patch('/:id/read', authMiddleware, markRead);
+router.patch('/:id/read', authenticate, markRead);
 
 /**
  * @swagger
@@ -56,6 +56,6 @@ router.patch('/:id/read', authMiddleware, markRead);
  *       200:
  *         description: All notifications marked as read
  */
-router.patch('/read-all', authMiddleware, markAllRead);
+router.patch('/read-all', authenticate, markAllRead);
 
 export default router;

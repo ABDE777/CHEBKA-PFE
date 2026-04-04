@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { toggleLike, addComment } from './interaction.controller.js';
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import { authenticate } from '../../middlewares/authenticate.js';
 
 const router = Router();
 
@@ -28,7 +28,7 @@ const router = Router();
  *       200:
  *         description: Like status toggled
  */
-router.post('/projects/:projectId/like', authMiddleware, toggleLike);
+router.post('/projects/:projectId/like', authenticate, toggleLike);
 
 /**
  * @swagger
@@ -54,6 +54,6 @@ router.post('/projects/:projectId/like', authMiddleware, toggleLike);
  *       201:
  *         description: Comment added
  */
-router.post('/projects/:projectId/comment', authMiddleware, addComment);
+router.post('/projects/:projectId/comment', authenticate, addComment);
 
 export default router;

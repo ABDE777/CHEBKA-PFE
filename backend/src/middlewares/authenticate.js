@@ -3,7 +3,14 @@ import { getKey } from '../config/keycloak.js';
 import { ApiError } from '../utils/ApiError.js';
 import httpStatus from 'http-status';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import * as authService from '../modules/auth/auth.service.js';
+import * as userService from '../modules/users/user.service.js';
+import pino from 'pino';
+
+const logger = pino({
+  transport: {
+    target: 'pino-pretty'
+  }
+});
 
 /**
  * Middleware to authenticate requests using Keycloak Bearer tokens.
@@ -18,27 +25,36 @@ export const authenticate = asyncHandler(async (req, res, next) => {
 
   const token = authHeader.split(' ')[1];
 
-  jwt.verify(token, getKey, {
-    algorithms: ['RS256']
-  }, async (err, decoded) => {
-    if (err) {
-      return next(new ApiError(httpStatus.UNAUTHORIZED, "Token invalide ou expiré"));
-    }
-    
-    try {
-      // Synchronize with local DB and get the local user object
-      const localUser = await authService.syncUserWithKeycloak(decoded);
-      
-      // Decoded token contains user info from Keycloak, plus we add the local DB ID
-      req.user = {
-        ...decoded,
-        id: localUser.id // This is the UUID from PostgreSQL
-      };
-      
-      next();
-    } catch (syncError) {
-      console.error('Error syncing user with Keycloak:', syncError);
-      return next(new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Erreur de synchronisation du profil utilisateur"));
-    }
-  });
+  try {
+    const decoded = await new Promise((resolve, reject) => {
+      jwt.verify(token, getKey, {
+        issuer: `${process.env.KEYCLOAK_SERVER_URL}/realms/${process.env.KEYCLOAK_REALM}`,
+        algorithms: ['RS256']
+      }, (err, decoded) => {
+        if (err) reject(new ApiError(httpStatus.UNAUTHORIZED, "Token invalide ou expiré"));
+        else resolve(decoded);
+      });
+    });
+
+    // Synchronize with internal DB and attach internal UUID
+    const dbUser = await userService.syncUserWithDb({
+      keycloakId: decoded.sub,
+      email: decoded.email,
+      username: decoded.preferred_username || decoded.given_name || 'user',
+      given_name: decoded.given_name,
+      family_name: decoded.family_name
+    });
+
+    // Attach decoded user info along with internal db ID
+    req.user = {
+      ...decoded,
+      id: dbUser.id,
+      roles: decoded.realm_access?.roles || []
+    };
+
+    next();
+  } catch (error) {
+    logger.error('Authentication Error:', error);
+    next(error);
+  }
 });

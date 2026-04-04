@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { upload, getMyDocuments, generateMyCV, processDocumentOCR } from './document.controller.js';
 import { uploadMiddleware } from './document.service.js';
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import { authenticate } from '../../middlewares/authenticate.js';
 
 const router = Router();
 
@@ -26,7 +26,7 @@ const router = Router();
  *       201:
  *         description: Document uploaded and saved
  */
-router.post('/upload', authMiddleware, uploadMiddleware.single('file'), upload);
+router.post('/upload', authenticate, uploadMiddleware.single('file'), upload);
 
 /**
  * @swagger
@@ -40,7 +40,7 @@ router.post('/upload', authMiddleware, uploadMiddleware.single('file'), upload);
  *       200:
  *         description: Array of document objects
  */
-router.get('/me', authMiddleware, getMyDocuments);
+router.get('/me', authenticate, getMyDocuments);
 
 /**
  * @swagger
@@ -54,7 +54,7 @@ router.get('/me', authMiddleware, getMyDocuments);
  *       200:
  *         description: PDF file returned
  */
-router.get('/generate-cv', authMiddleware, generateMyCV);
+router.get('/generate-cv', authenticate, generateMyCV);
 
 /**
  * @swagger
@@ -74,6 +74,6 @@ router.get('/generate-cv', authMiddleware, generateMyCV);
  *       200:
  *         description: Extracted text JSON
  */
-router.post('/:id/ocr', authMiddleware, processDocumentOCR);
+router.post('/:id/ocr', authenticate, processDocumentOCR);
 
 export default router;

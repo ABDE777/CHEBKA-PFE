@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { createEvent, getEvents, getEvent, register, getMyRegistrations } from './event.controller.js';
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import { authenticate } from '../../middlewares/authenticate.js';
 
 const router = Router();
 
@@ -23,7 +23,7 @@ const router = Router();
  *         description: Created event
  */
 router.get('/', getEvents);
-router.post('/', authMiddleware, createEvent);
+router.post('/', authenticate, createEvent);
 
 /**
  * @swagger
@@ -60,7 +60,7 @@ router.get('/:id', getEvent);
  *       201:
  *         description: Successfully registered
  */
-router.post('/:id/register', authMiddleware, register);
+router.post('/:id/register', authenticate, register);
 
 /**
  * @swagger
@@ -74,6 +74,6 @@ router.post('/:id/register', authMiddleware, register);
  *       200:
  *         description: Array of event registrations
  */
-router.get('/registrations/me', authMiddleware, getMyRegistrations);
+router.get('/registrations/me', authenticate, getMyRegistrations);
 
 export default router;

@@ -43,3 +43,32 @@ export const findOrCreateGlobalSkill = async (name, category) => {
     }
   });
 };
+
+/**
+ * Lists all available skills (for autocomplete)
+ */
+export const getAllSkills = async (search = '') => {
+  const where = search
+    ? { name: { contains: search.toLowerCase() } }
+    : {};
+  
+  return await prisma.skills.findMany({
+    where,
+    select: {
+      id: true,
+      name: true,
+      category: true,
+    },
+    orderBy: { name: 'asc' },
+    take: 50,
+  });
+};
+
+/**
+ * Finds a skill by its UUID
+ */
+export const getSkillById = async (skillId) => {
+  return await prisma.skills.findUnique({
+    where: { id: skillId },
+  });
+};

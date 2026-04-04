@@ -1,7 +1,9 @@
 import prisma from '../../database/prisma.js';
 
 export const syncUserWithDb = async (userData) => {
-  const { keycloakId, email, username } = userData;
+  // Support both keycloakId (from authenticate.js) and sub (from decoded token in req.user)
+  const keycloakId = userData.keycloakId || userData.sub;
+  const { email, username, given_name, family_name } = userData;
 
   try {
     // Upsert user based on keycloak_id
@@ -18,8 +20,8 @@ export const syncUserWithDb = async (userData) => {
         global_role: 'user', // Default role
         profiles: {
           create: {
-            first_name: username, // Fallback
-            last_name: '',
+            first_name: given_name || username || '',
+            last_name: family_name || '',
           },
         },
       },
