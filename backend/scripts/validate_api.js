@@ -63,14 +63,15 @@ async function main() {
   await testEndpoint('Auth Error (No Token)', 'GET', '/auth/me', null);
 
   // --- USERS & PROFILES ---
-  await testEndpoint('Get All Users (Admin Only?)', 'GET', '/users', 'admin');
-  await testEndpoint('Get My Profile (Student)', 'GET', '/users/profile', 'student');
+  await testEndpoint('Get Me (Admin)', 'GET', '/users/me', 'admin');
+  await testEndpoint('Get Me (Student)', 'GET', '/users/me', 'student');
+  await testEndpoint('Get Profile Metadata (Student)', 'GET', '/users/profile', 'student');
 
   // --- PROJECTS ---
   await testEndpoint('List Projects (Public)', 'GET', '/projects', 'student');
   await testEndpoint('Create Project (Fail - Student is Free)', 'POST', '/projects', 'student', {
     title: 'Test Project',
-    description: 'Should fail if free tier',
+    description: 'Should fail with 403 because student is free',
     status: 'planned'
   });
 
@@ -78,8 +79,10 @@ async function main() {
   await testEndpoint('List Jobs', 'GET', '/jobs', 'student');
   
   // --- SEARCH & RECOMMENDATIONS ---
-  await testEndpoint('Global Search', 'GET', '/search/global?q=React', 'student');
+  await testEndpoint('Global Search', 'GET', '/search?q=React', 'student');
+  await testEndpoint('Talent Search (Admin)', 'GET', '/search/talent?q=JavaScript', 'admin');
   await testEndpoint('Job Recommendations', 'GET', '/recommendations/jobs', 'student');
+
 
   // --- ACADEMIC ---
   await testEndpoint('List Universities', 'GET', '/academic/universities', 'student');

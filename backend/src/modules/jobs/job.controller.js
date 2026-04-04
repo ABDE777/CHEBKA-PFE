@@ -1,15 +1,14 @@
 import * as jobService from './job.service.js';
-import { syncUserWithDb } from '../users/user.service.js';
 import * as companyMemberRepo from '../companies/companyMember.repository.js';
 
 export const createJob = async (req, res) => {
   try {
-    const user = await syncUserWithDb(req.user);
+    // req.user.id is already synced and provided by the authenticate middleware
     const requestedCompanyId = req.body.companyId || null;
     let companyId = null;
 
     if (requestedCompanyId) {
-      const membership = await companyMemberRepo.findByUserAndCompanyId(user.id, requestedCompanyId);
+      const membership = await companyMemberRepo.findByUserAndCompanyId(req.user.id, requestedCompanyId);
 
       if (!membership) {
         return res.status(403).json({ message: 'You are not a member of the selected company' });
@@ -17,7 +16,7 @@ export const createJob = async (req, res) => {
 
       companyId = membership.company_id;
     } else if (!req.body.is_external) {
-      const memberships = await companyMemberRepo.findByUserId(user.id);
+      const memberships = await companyMemberRepo.findByUserId(req.user.id);
 
       if (memberships.length === 0) {
         return res.status(403).json({
@@ -34,7 +33,7 @@ export const createJob = async (req, res) => {
       companyId = memberships[0].company_id;
     }
 
-    const job = await jobService.createJobOffer(user.id, companyId, req.body);
+    const job = await jobService.createJobOffer(req.user.id, companyId, req.body);
     res.status(201).json(job);
   } catch (error) {
     console.error('Error creating job:', error);
@@ -73,8 +72,7 @@ export const getJobById = async (req, res) => {
 
 export const closeJob = async (req, res) => {
   try {
-    const user = await syncUserWithDb(req.user);
-    const job = await jobService.closeJobOffer(req.params.id, user.id);
+    const job = await jobService.closeJobOffer(req.params.id, req.user.id);
     res.json(job);
   } catch (error) {
     res.status(400).json({ message: error.message });

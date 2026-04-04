@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import { getMe, updateProfile, addSkill, removeSkill } from './user.controller.js';
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import { getMe, updateProfile, addSkill, removeSkill, getProfile } from './user.controller.js';
+import { authenticate } from '../../middlewares/authenticate.js';
 
 const router = Router();
 
-router.use(authMiddleware)
+router.use(authenticate)
 
 /**
  * @swagger
@@ -22,6 +22,20 @@ router.use(authMiddleware)
  *             schema: { $ref: '#/components/schemas/User' }
  */
 router.get('/me', getMe);
+
+/**
+ * @swagger
+ * /api/v1/users/profile:
+ *   get:
+ *     summary: Get current authenticated user profile metadata
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Profile data
+ */
+router.get('/profile', getProfile);
 
 /**
  * @swagger

@@ -7,6 +7,7 @@ import mainRoute from './routes/index.js';
 import swaggerUi from 'swagger-ui-express';
 import { swaggerSpec } from './config/swagger.js';
 import errorHandler from './middlewares/error.middleware.js';
+import { notFound } from './middlewares/notFound.js';
 import prisma from './database/prisma.js';
 
 const app = express();
@@ -57,6 +58,9 @@ app.get('/', (req, res) => {
     health: '/health'
   });
 });
+
+// 404 handler
+app.use(notFound);
 
 // Error handling middleware (MUST be last)
 app.use(errorHandler);

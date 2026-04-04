@@ -33,7 +33,11 @@ export const requireTier = (requiredTier) => {
       next();
     } catch (error) {
       console.error('Tier Middleware error:', error);
-      res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: 'Error checking subscription tier' });
+      res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ 
+        message: 'Error checking subscription tier',
+        error: error.message,
+        user: req.user ? { sub: req.user.sub, id: req.user.id } : 'No user in request'
+      });
     }
   };
 };

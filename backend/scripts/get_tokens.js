@@ -5,11 +5,11 @@ const REALM = process.env.KEYCLOAK_REALM || 'chebka-realm';
 const CLIENT_ID = process.env.KEYCLOAK_CLIENT_ID || 'chebka-backend';
 const CLIENT_SECRET = process.env.KEYCLOAK_CLIENT_SECRET || 'chebka-secret-key-123';
 
-async function getToken(username, password) {
+async function getToken(username) {
   const url = `${KEYCLOAK_URL}/realms/${REALM}/protocol/openid-connect/token`;
   const params = new URLSearchParams({
     username,
-    password,
+    password: 'password123',
     grant_type: 'password',
     client_id: CLIENT_ID,
     client_secret: CLIENT_SECRET
@@ -22,35 +22,25 @@ async function getToken(username, password) {
       body: params
     });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`Failed to get token for ${username}:`, errorText);
-      return null;
-    }
-
+    if (!response.ok) return null;
     const data = await response.json();
     return data.access_token;
   } catch (err) {
-    console.error(`Error fetching token for ${username}:`, err.message);
     return null;
   }
 }
 
 async function main() {
-  console.log('--- Fetching Keycloak Tokens ---');
-  
   const tokens = {
-    admin: await getToken('admin_test', 'password123'),
-    recruiter: await getToken('recruiter_test', 'password123'),
-    student: await getToken('student_test', 'password123')
+    admin: await getToken('admin_test'),
+    recruiter: await getToken('recruiter_test'),
+    student: await getToken('student_test')
   };
 
   if (tokens.admin && tokens.recruiter && tokens.student) {
-    console.log('Successfully acquired all tokens.');
-    // In a real scenario, we'd save this to a temp file for the next script
     process.stdout.write(JSON.stringify(tokens, null, 2));
   } else {
-    console.error('Failed to acquire one or more tokens. Check Keycloak server.');
+    process.stderr.write('Failed to acquire tokens\n');
     process.exit(1);
   }
 }

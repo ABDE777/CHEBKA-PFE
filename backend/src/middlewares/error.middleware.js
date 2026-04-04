@@ -17,11 +17,11 @@ const errorHandler = (err, req, res, next) => {
 
   const response = {
     code: statusCode,
-    message,
+    message: message || httpStatus[statusCode],
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
   };
 
-  res.status(statusCode).send(response);
+  res.status(statusCode).json(response);
 };
 
 export default errorHandler;

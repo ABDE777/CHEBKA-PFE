@@ -13,10 +13,10 @@
       "global_role": "admin",
       "subscription_tier": "free",
       "is_active": true,
-      "last_login_at": "2026-04-04T15:04:29.026Z",
+      "last_login_at": "2026-04-04T15:18:04.018Z",
       "deleted_at": null,
       "created_at": "2026-04-03T22:25:42.196Z",
-      "updated_at": "2026-04-04T15:04:28.950Z",
+      "updated_at": "2026-04-04T15:18:03.924Z",
       "profiles": {
         "id": "81a9082b-ebf9-4b28-abe1-bc7d7bc47c7a",
         "user_id": "ad8790ee-b4f7-4907-8323-db48f437ba72",
@@ -51,10 +51,10 @@
       "global_role": "user",
       "subscription_tier": "free",
       "is_active": true,
-      "last_login_at": "2026-04-04T15:04:29.199Z",
+      "last_login_at": "2026-04-04T15:18:04.127Z",
       "deleted_at": null,
       "created_at": "2026-04-03T22:25:42.196Z",
-      "updated_at": "2026-04-04T15:04:29.195Z",
+      "updated_at": "2026-04-04T15:18:04.118Z",
       "profiles": {
         "id": "ad2241e4-fe3d-4180-83ff-fa694fecbe36",
         "user_id": "6bb251ae-d84f-4f15-9aba-de0cef09a7a4",
@@ -88,23 +88,103 @@
     }
   },
   {
-    "name": "Get All Users (Admin Only?)",
+    "name": "Get Me (Admin)",
     "method": "GET",
-    "path": "/users",
+    "path": "/users/me",
     "tokenType": "admin",
-    "status": 404,
+    "status": 200,
     "data": {
-      "message": "No JSON response"
+      "id": "ad8790ee-b4f7-4907-8323-db48f437ba72",
+      "keycloak_id": "d4a904d0-587c-490b-9d17-c6a2642c3c9b",
+      "email": "admin@chebka.com",
+      "username": "admin_test",
+      "global_role": "admin",
+      "subscription_tier": "free",
+      "is_active": true,
+      "last_login_at": "2026-04-04T15:18:04.171Z",
+      "deleted_at": null,
+      "created_at": "2026-04-03T22:25:42.196Z",
+      "updated_at": "2026-04-04T15:18:04.165Z",
+      "profiles": {
+        "id": "81a9082b-ebf9-4b28-abe1-bc7d7bc47c7a",
+        "user_id": "ad8790ee-b4f7-4907-8323-db48f437ba72",
+        "first_name": "Admin",
+        "last_name": "Test",
+        "headline": "Platform Administrator",
+        "bio": null,
+        "avatar_url": null,
+        "city": null,
+        "country": null,
+        "availability_status": null,
+        "github_url": null,
+        "linkedin_url": null,
+        "portfolio_url": null,
+        "created_at": "2026-04-03T22:26:04.616Z",
+        "updated_at": "2026-04-03T22:26:04.616Z"
+      },
+      "user_skills": []
     }
   },
   {
-    "name": "Get My Profile (Student)",
+    "name": "Get Me (Student)",
+    "method": "GET",
+    "path": "/users/me",
+    "tokenType": "student",
+    "status": 200,
+    "data": {
+      "id": "6bb251ae-d84f-4f15-9aba-de0cef09a7a4",
+      "keycloak_id": "2f0b5170-8c27-4b30-afc6-415dd6365f46",
+      "email": "student@chebka.com",
+      "username": "student_test",
+      "global_role": "user",
+      "subscription_tier": "free",
+      "is_active": true,
+      "last_login_at": "2026-04-04T15:18:04.209Z",
+      "deleted_at": null,
+      "created_at": "2026-04-03T22:25:42.196Z",
+      "updated_at": "2026-04-04T15:18:04.200Z",
+      "profiles": {
+        "id": "ad2241e4-fe3d-4180-83ff-fa694fecbe36",
+        "user_id": "6bb251ae-d84f-4f15-9aba-de0cef09a7a4",
+        "first_name": "Student",
+        "last_name": "Test",
+        "headline": "Final Year Student",
+        "bio": null,
+        "avatar_url": null,
+        "city": null,
+        "country": null,
+        "availability_status": null,
+        "github_url": null,
+        "linkedin_url": null,
+        "portfolio_url": null,
+        "created_at": "2026-04-03T22:26:04.616Z",
+        "updated_at": "2026-04-03T22:26:04.616Z"
+      },
+      "user_skills": []
+    }
+  },
+  {
+    "name": "Get Profile Metadata (Student)",
     "method": "GET",
     "path": "/users/profile",
     "tokenType": "student",
-    "status": 404,
+    "status": 200,
     "data": {
-      "message": "No JSON response"
+      "id": "ad2241e4-fe3d-4180-83ff-fa694fecbe36",
+      "user_id": "6bb251ae-d84f-4f15-9aba-de0cef09a7a4",
+      "first_name": "Student",
+      "last_name": "Test",
+      "headline": "Final Year Student",
+      "bio": null,
+      "avatar_url": null,
+      "city": null,
+      "country": null,
+      "availability_status": null,
+      "github_url": null,
+      "linkedin_url": null,
+      "portfolio_url": null,
+      "created_at": "2026-04-03T22:26:04.616Z",
+      "updated_at": "2026-04-03T22:26:04.616Z"
     }
   },
   {
@@ -120,9 +200,10 @@
     "method": "POST",
     "path": "/projects",
     "tokenType": "student",
-    "status": 500,
+    "status": 403,
     "data": {
-      "message": "Error checking subscription tier"
+      "message": "This feature requires a premium subscription. Current tier: free",
+      "required_tier": "premium"
     }
   },
   {
@@ -130,21 +211,82 @@
     "method": "GET",
     "path": "/jobs",
     "tokenType": "student",
-    "status": 500,
+    "status": 200,
     "data": {
-      "code": 500,
-      "message": "Cannot set property query of #<IncomingMessage> which has only a getter",
-      "stack": "TypeError: Cannot set property query of #<IncomingMessage> which has only a getter\n    at file:///C:/Users/mazgo/Documents/PFE%20CHEBKA/NEW-NODE/backend/src/middlewares/validateRequest.js:21:16\n    at Layer.handleRequest (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at next (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\lib\\route.js:157:13)\n    at Route.dispatch (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\lib\\route.js:117:3)\n    at handle (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:435:11)\n    at Layer.handleRequest (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:295:15\n    at processParams (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:582:12)\n    at next (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:291:5)\n    at router.handle (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:186:3)"
+      "items": [
+        {
+          "id": "47ebfef9-a2b4-486c-a375-2aef407d5941",
+          "company_id": "34276519-235f-41e6-a788-dfe653dd3969",
+          "created_by": "ad8790ee-b4f7-4907-8323-db48f437ba72",
+          "title": "Full Stack Engineer (Node/React)",
+          "description": "We are looking for a developer to help us build the next generation of recruitment tools.",
+          "status": "published",
+          "employment_type": "full_time",
+          "work_mode": "remote",
+          "location": "Sidi Bel Abbès",
+          "salary_min": null,
+          "salary_max": null,
+          "experience_level": null,
+          "is_external": false,
+          "external_company_name": null,
+          "application_url": null,
+          "expires_at": null,
+          "deleted_at": null,
+          "created_at": "2026-04-04T14:33:27.171Z",
+          "updated_at": "2026-04-04T14:33:27.171Z",
+          "companies": {
+            "id": "34276519-235f-41e6-a788-dfe653dd3969",
+            "name": "Chebka Digital Solutions",
+            "description": "Leader in AI-powered recruitment and collaboration platforms.",
+            "website": "https://chebka-digital.com",
+            "logo_url": null,
+            "contact_email": null,
+            "phone": null,
+            "address": null,
+            "city": null,
+            "country": null,
+            "is_verified": true,
+            "verified_at": "2026-04-04T14:33:27.127Z",
+            "deleted_at": null,
+            "created_at": "2026-04-04T14:33:27.139Z",
+            "updated_at": "2026-04-04T14:33:27.139Z"
+          },
+          "job_offer_skills": []
+        }
+      ],
+      "total": 1,
+      "skip": 0,
+      "take": 10
     }
   },
   {
     "name": "Global Search",
     "method": "GET",
-    "path": "/search/global?q=React",
+    "path": "/search?q=React",
     "tokenType": "student",
-    "status": 404,
+    "status": 200,
     "data": {
-      "message": "No JSON response"
+      "status": 200,
+      "data": {
+        "users": [],
+        "jobs": [],
+        "projects": []
+      },
+      "message": "Global semantic search completed successfully",
+      "success": true
+    }
+  },
+  {
+    "name": "Talent Search (Admin)",
+    "method": "GET",
+    "path": "/search/talent?q=JavaScript",
+    "tokenType": "admin",
+    "status": 200,
+    "data": {
+      "status": 200,
+      "data": [],
+      "message": "Talent search completed successfully",
+      "success": true
     }
   },
   {
@@ -229,7 +371,9 @@
     "tokenType": "student",
     "status": 404,
     "data": {
-      "message": "No JSON response"
+      "code": 404,
+      "message": "Ressource non trouvée",
+      "stack": "Error: Ressource non trouvée\n    at notFound (file:///C:/Users/mazgo/Documents/PFE%20CHEBKA/NEW-NODE/backend/src/middlewares/notFound.js:8:8)\n    at Layer.handleRequest (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at trimPrefix (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:342:13)\n    at C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:297:9\n    at processParams (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:582:12)\n    at next (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:291:5)\n    at C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:688:15\n    at next (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:276:14)\n    at router.handle (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:186:3)\n    at router (C:\\Users\\mazgo\\Documents\\PFE CHEBKA\\NEW-NODE\\backend\\node_modules\\router\\index.js:60:12)"
     }
   }
 ]

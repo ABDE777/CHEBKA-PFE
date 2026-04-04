@@ -85,3 +85,9 @@ export const getUserById = async (id) => {
     },
   });
 };
+
+export const getUserProfile = async (userId) => {
+  return await prisma.profiles.findUnique({
+    where: { user_id: userId },
+  });
+};

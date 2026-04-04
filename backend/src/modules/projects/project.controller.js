@@ -1,10 +1,9 @@
 import * as projectService from './project.service.js';
-import { syncUserWithDb } from '../users/user.service.js';
 
 export const createProject = async (req, res) => {
   try {
-    const user = await syncUserWithDb(req.user);
-    const project = await projectService.createProject(user.id, req.body);
+    // req.user.id is already synced and provided by the authenticate middleware
+    const project = await projectService.createProject(req.user.id, req.body);
     res.status(201).json(project);
   } catch (error) {
     res.status(500).json({ message: 'Error creating project' });

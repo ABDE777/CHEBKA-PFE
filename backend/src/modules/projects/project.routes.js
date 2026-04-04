@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { createProject, getProjects, getProjectById, addMember } from './project.controller.js';
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import { authenticate } from '../../middlewares/authenticate.js';
 import { requireTier } from '../../middlewares/tier.middleware.js';
 
 const router = Router();
@@ -40,7 +40,7 @@ router.get('/', getProjects);
  *       201:
  *         description: Project created successfully
  */
-router.post('/', authMiddleware, requireTier('premium'), createProject);
+router.post('/', authenticate, requireTier('premium'), createProject);
 
 router.get('/:id', getProjectById);
 
@@ -68,6 +68,6 @@ router.get('/:id', getProjectById);
  *       201:
  *         description: Member added successfully
  */
-router.post('/:projectId/members', authMiddleware, addMember);
+router.post('/:projectId/members', authenticate, addMember);
 
 export default router;

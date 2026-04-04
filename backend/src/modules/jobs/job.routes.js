@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { createJob, getJobs, getJobById, closeJob } from './job.controller.js';
 import { apply, getMyApplications, getApplicantsForJob, updateStatus } from './application.controller.js';
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import { authenticate } from '../../middlewares/authenticate.js';
 import requireRole from '../../middlewares/requireRole.js';
 import validateRequest from '../../middlewares/validateRequest.js';
 import {
@@ -42,28 +42,28 @@ router.get('/:id', validateRequest({ params: jobIdParamsSchema }), getJobById);
 // Protected actions on Jobs (Recruiters/company_rep)
 router.post(
   '/',
-  authMiddleware,
+  authenticate,
   requireRole('company_rep', 'recruiter'),
   validateRequest({ body: createJobBodySchema }),
   createJob
 );
 router.patch(
   '/:id/close',
-  authMiddleware,
+  authenticate,
   requireRole('company_rep', 'recruiter'),
   validateRequest({ params: jobIdParamsSchema }),
   closeJob
 );
 router.get(
   '/:jobId/applicants',
-  authMiddleware,
+  authenticate,
   requireRole('company_rep', 'recruiter'),
   validateRequest({ params: applicationJobIdParamsSchema }),
   getApplicantsForJob
 );
 router.patch(
   '/applications/:applicationId/status',
-  authMiddleware,
+  authenticate,
   requireRole('company_rep', 'recruiter'),
   validateRequest({
     params: applicationIdParamsSchema,
@@ -91,7 +91,7 @@ router.patch(
  */
 router.post(
   '/:jobId/apply',
-  authMiddleware,
+  authenticate,
   validateRequest({
     params: applicationJobIdParamsSchema,
     body: applyForJobBodySchema,
@@ -111,6 +111,6 @@ router.post(
  *       200:
  *         description: List of applications
  */
-router.get('/applications/me', authMiddleware, getMyApplications);
+router.get('/applications/me', authenticate, getMyApplications);
 
 export default router;
