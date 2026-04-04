@@ -62,12 +62,12 @@ export const sendSocketMessage = (chatroomId, content, messageType = 'text') => 
 
 export const onNewMessage = (callback) => {
   if (!socket) return;
-  socket.on('new_message', callback);
+  socket.on('chat:message', callback);
 };
 
 export const offNewMessage = (callback) => {
   if (!socket) return;
-  socket.off('new_message', callback);
+  socket.off('chat:message', callback);
 };
 
 export const onUserTyping = (callback) => {

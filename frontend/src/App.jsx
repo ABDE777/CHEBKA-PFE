@@ -17,6 +17,7 @@ import ChatPage from './modules/chat/ChatPage';
 import RecommendationsPage from './modules/recommendations/RecommendationsPage';
 import SearchPage from './modules/search/SearchPage';
 import CompaniesPage from './modules/companies/CompaniesPage';
+import AboutPage from './pages/AboutPage';
 
 function App() {
   return (
@@ -26,6 +27,9 @@ function App() {
         {/* Public Zone */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/companies" element={<CompaniesPage />} />
+          <Route path="/chat" element={<ChatPage />} />
         </Route>
 
         {/* Secure Application Zone */}

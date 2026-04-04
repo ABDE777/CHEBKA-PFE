@@ -1,9 +1,31 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, Link } from 'react-router-dom';
 import { FiHexagon } from 'react-icons/fi';
-import { doLogin } from '../config/keycloak';
+import { doLogin, doLogout, isLoggedIn, getUsername } from '../config/keycloak';
 
 const PublicLayout = () => {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [username, setUsername] = useState('');
+
+  useEffect(() => {
+    // Check auth status periodically
+    const checkAuth = () => {
+      const loggedIn = isLoggedIn();
+      setAuthenticated(loggedIn);
+      if (loggedIn) {
+        setUsername(getUsername() || '');
+      }
+    };
+
+    checkAuth();
+    const interval = setInterval(checkAuth, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleLogout = () => {
+    doLogout();
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
       {/* Navbar */}
@@ -14,13 +36,31 @@ const PublicLayout = () => {
           </div>
           <span className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600 tracking-tight">CHEBKA</span>
         </div>
-        <div>
-          <button 
-            onClick={() => doLogin()} 
-            className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-full shadow-md shadow-blue-500/20 transition-all hover:-translate-y-0.5"
-          >
-            Sign In / Join
-          </button>
+        <div className="flex items-center gap-6">
+          <Link to="/" className="text-slate-600 hover:text-blue-600 font-medium transition">Home</Link>
+          <Link to="/companies" className="text-slate-600 hover:text-blue-600 font-medium transition">Companies</Link>
+          <Link to="/chat" className="text-slate-600 hover:text-blue-600 font-medium transition">Chat</Link>
+          <Link to="/about" className="text-slate-600 hover:text-blue-600 font-medium transition">About</Link>
+        </div>
+        <div className="flex items-center gap-4">
+          {authenticated && (
+            <span className="text-slate-600 text-sm">{username}</span>
+          )}
+          {authenticated ? (
+            <button
+              onClick={handleLogout}
+              className="px-6 py-2.5 bg-red-500 hover:bg-red-600 text-white font-medium rounded-full shadow-md shadow-red-500/20 transition-all hover:-translate-y-0.5"
+            >
+              Logout
+            </button>
+          ) : (
+            <button
+              onClick={() => doLogin()}
+              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-full shadow-md shadow-blue-500/20 transition-all hover:-translate-y-0.5"
+            >
+              Sign In / Join
+            </button>
+          )}
         </div>
       </nav>
 

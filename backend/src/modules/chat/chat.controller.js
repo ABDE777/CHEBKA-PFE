@@ -19,10 +19,13 @@ export const getMessages = async (req, res) => {
   const { chatroomId } = req.params;
   const { limit = 30, cursor } = req.query;
   try {
+    console.log('Fetching messages for chatroom:', chatroomId);
     const messages = await chatService.getHistory(chatroomId, parseInt(limit), cursor);
+    console.log('Fetched messages:', messages.length);
     res.json(messages);
   } catch (error) {
-    res.status(500).json({ message: 'Error fetching messages' });
+    console.error('Error fetching messages:', error);
+    res.status(500).json({ message: 'Error fetching messages: ' + error.message });
   }
 };
 
