@@ -1,0 +1,287 @@
+# 🗺️ Chebka PFE — Roadmap Complète des Phases Backend
+
+> Ce document décrit en détail chaque phase du développement backend de la plateforme Chebka.
+
+---
+
+## Légende
+
+| Symbole | Signification |
+|---|---|
+| ✅ | Terminé et opérationnel |
+| 🔜 | À implémenter |
+| 🔧 | Modules & fichiers créés (stubs vides) |
+
+---
+
+## ✅ Phase 1 — Infrastructure & Authentification
+
+**Objectif** : Poser les fondations sécurisées du backend.
+
+### Ce qui a été fait
+
+| Composant | Détail |
+|---|---|
+| Docker Compose | Conteneurs : `chebka_pgvector` (port 5444), `chebka_keycloak` (8080), `chebka_redis` (6379) |
+| Prisma 7 | Initialisation avec `prisma.config.ts`, introspection de 136+ modèles |
+| Prisma Client | Singleton avec `PrismaPg` adapter pour Prisma 7 |
+| Keycloak | Realm `chebka-realm`, clients `chebka-backend` + `chebka-frontend` |
+| Rôles Keycloak | `admin`, `user`, `company_rep`, `recruiter` |
+| JWT Middleware | `auth.middleware.js` — validation via `jwks-rsa` + `jsonwebtoken` |
+| Sync Utilisateur | `syncUserWithDb()` — upsert Keycloak → PostgreSQL à la première connexion |
+| Route `/me` | `GET /api/v1/users/me` — retourne le profil de l'utilisateur authentifié |
+| Logging | `pino` + `pino-pretty` pour les logs structurés |
+
+### Fichiers Clés
+```
+backend/src/
+├── server.js
+├── app.js
+├── database/prisma.js
+├── middlewares/auth.middleware.js
+└── modules/users/
+    ├── user.service.js       ← syncUserWithDb()
+    ├── user.controller.js
+    └── user.routes.js
+```
+
+---
+
+## ✅ Phase 2 — Profils Utilisateurs & Données Académiques
+
+**Objectif** : Permettre aux étudiants de construire leur profil complet et structurer le référentiel académique.
+
+### Ce qui a été fait
+
+#### Schéma Prisma (nouvelles tables)
+- `universities` — Nom, ville, pays, logo
+- `faculties` — Rattachée à une université
+- `specialties` — Rattachée à une faculté
+
+#### API Académique (publique)
+```
+GET /api/v1/academic/universities
+GET /api/v1/academic/universities/:id/faculties
+GET /api/v1/academic/faculties/:id/specialties
+```
+
+#### API Profil (authentifiée)
+```
+PATCH /api/v1/users/profile     ← bio, disponibilité, liens GitHub/LinkedIn
+POST  /api/v1/users/skills      ← ajouter expertise + années d'expérience
+DELETE /api/v1/users/skills/:id ← retirer une compétence
+GET   /api/v1/users/me          ← inclut maintenant profil + skills
+```
+
+### Fichiers Clés
+```
+backend/src/modules/
+├── academic/
+│   ├── academic.service.js
+│   ├── academic.controller.js
+│   └── academic.routes.js
+└── users/
+    ├── user.service.js    ← updateUserProfile(), addUserSkill(), removeUserSkill()
+    ├── user.controller.js ← updateProfile, addSkill, removeSkill
+    └── user.routes.js
+```
+
+---
+
+## ✅ Phase 3 — Vitrine de Projets & Engagement Social
+
+**Objectif** : Permettre aux étudiants d'exposer leurs réalisations et créer une dynamique sociale.
+
+### Ce qui a été fait
+
+#### Schéma Prisma (nouvelles tables)
+- `project_likes` — Un utilisateur peut liker un projet (unique par paire)
+- `project_comments` — Commentaires textuels sur les projets
+
+#### API Projets
+```
+GET  /api/v1/projects           ← liste publique avec search + pagination
+GET  /api/v1/projects/:id       ← détail + commentaires + nb likes
+POST /api/v1/projects           ← création (auth requise)
+```
+
+#### API Interactions
+```
+POST /api/v1/interactions/projects/:id/like    ← toggle like (like/unlike)
+POST /api/v1/interactions/projects/:id/comment ← ajouter un commentaire
+```
+
+#### Feed Global
+```
+GET /api/v1/feed   ← 10 derniers projets publics pour la page d'accueil
+```
+
+### Fichiers Clés
+```
+backend/src/modules/
+├── projects/
+│   ├── project.service.js     ← createProject, getAllProjects, getProjectById
+│   ├── project.controller.js
+│   └── project.routes.js
+├── interactions/
+│   ├── interaction.service.js ← toggleLike, addComment + notifications auto
+│   ├── interaction.controller.js
+│   └── interaction.routes.js
+└── feed/
+    └── feed.routes.js
+```
+
+---
+
+## ✅ Phase 4 — Communications & Notifications
+
+**Objectif** : Rendre la plateforme vivante avec la messagerie instantanée et les alertes en temps réel.
+
+### Ce qui a été fait
+
+#### Infrastructure Real-time
+- **Socket.io** intégré dans `server.js` sur le même port HTTP (3000)
+- `socket.middleware.js` — valide le JWT Keycloak à la poignée de main WebSocket
+- Chaque utilisateur connecté rejoint automatiquement sa room `user:{id}`
+
+#### Messagerie (Chat)
+```
+REST:
+GET  /api/v1/chat                        ← conversations de l'utilisateur
+GET  /api/v1/chat/:chatroomId/messages   ← historique paginé
+POST /api/v1/chat/direct                 ← démarrer une conversation privée
+
+WebSocket (événements):
+→ room:join   { chatroomId }   ← rejoindre un salon
+→ room:leave  { chatroomId }   ← quitter un salon
+→ chat:send   { chatroomId, content }  ← envoyer un message
+← chat:message { id, content, users }  ← message reçu
+← room:joined  { chatroomId }         ← confirmation
+← chat:error   { message }            ← erreur
+```
+
+#### Notifications
+```
+REST:
+GET   /api/v1/notifications          ← toutes les notifications
+PATCH /api/v1/notifications/:id/read ← marquer comme lue
+PATCH /api/v1/notifications/read-all ← tout marquer comme lu
+
+WebSocket (automatique):
+← notification:new { type, title, message } ← push en temps réel
+```
+
+#### Automatisations
+| Événement | Déclencheur | Destinataire |
+|---|---|---|
+| `project_liked` | Quelqu'un like un projet | Propriétaire du projet |
+| `project_commented` | Quelqu'un commente | Propriétaire du projet |
+| `new_message` | Nouveau message reçu | Membres du chatroom |
+
+#### Note technique — BigInt
+Les IDs des `chat_messages` sont de type `BigInt` en PostgreSQL. Ils sont sérialisés en `String` avant d'être envoyés au client pour éviter les erreurs JSON.
+
+### Fichiers Clés
+```
+backend/src/
+├── server.js                          ← HTTP + Socket.io
+├── middlewares/socket.middleware.js   ← Auth JWT WebSocket
+└── modules/
+    ├── chat/
+    │   ├── chat.repository.js         ← Prisma CRUD + BigInt serialization
+    │   ├── chat.service.js            ← Logique métier + broadcast
+    │   ├── chat.controller.js         ← Handlers REST
+    │   ├── chat.routes.js             ← Routes Express
+    │   └── socket.handlers.js         ← Événements WebSocket
+    └── notifications/
+        ├── notification.repository.js ← Prisma CRUD
+        ├── notification.service.js    ← Push real-time + setIo()
+        ├── notification.controller.js ← Handlers REST
+        └── notification.routes.js     ← Routes Express
+```
+
+---
+
+## 🔜 Phase 5 — Offres d'Emploi, Candidatures & Recommandations IA
+
+**Objectif** : Connecter les étudiants aux opportunités professionnelles via un système de matching intelligent.
+
+### À implémenter
+
+#### Tables Prisma existantes (à brancher)
+- `job_offers` — Offres créées par les entreprises/recruteurs
+- `job_applications` — Candidatures des étudiants
+- `job_offer_skills` / `job_offer_soft_skills` — Compétences requises
+- `user_job_recommendations` — Score de matching IA
+- `user_project_recommendations` — Recommandations de projets
+
+#### API Offres d'Emploi
+```
+GET  /api/v1/jobs              ← liste avec filtres (niveau, type, salaire)
+GET  /api/v1/jobs/:id          ← détail d'une offre
+POST /api/v1/jobs              ← créer une offre (company_rep/recruiter)
+POST /api/v1/jobs/:id/apply    ← postuler
+GET  /api/v1/jobs/my-applications ← mes candidatures
+```
+
+#### API Recommandations
+```
+GET /api/v1/recommendations/jobs     ← Offres recommandées pour l'utilisateur
+GET /api/v1/recommendations/projects ← Projets recommandés
+GET /api/v1/recommendations/users    ← Profils similaires
+```
+
+#### API Recherche
+```
+GET /api/v1/search?q=react&type=users,projects,jobs
+```
+
+---
+
+## 🔜 Phase 6 — Événements, Documents & CV Builder
+
+**Objectif** : Enrichir la plateforme avec la gestion d'événements et les outils de présentation.
+
+### À implémenter
+
+#### Événements
+- Conférences, hackathons, job fairs
+- Inscription en un clic
+- Notifications de rappel
+
+#### Documents & CV
+- Upload de CV (PDF)
+- Génération automatique de CV depuis le profil
+- OCR pour extraire les informations d'un CV uploadé
+
+---
+
+## 🔜 Phase 7 — Administration & Analytics
+
+**Objectif** : Donner aux administrateurs les outils pour gérer la plateforme.
+
+### À implémenter
+
+- Dashboard admin : statistiques globales (utilisateurs, projets, offres)
+- Modération : gérer les contenu signalés
+- Vérification des entreprises (`company_verification_requests`)
+- Gestion des abonnements (`subscription_tier`)
+- Logs d'activité
+
+---
+
+## 📊 Résumé Technique par Phase
+
+| Phase | Nouvelles Tables DB | Nouveaux Modules | Routes Ajoutées |
+|---|---|---|---|
+| 1 | — | `users`, `auth` | 1 (`/me`) |
+| 2 | `universities`, `faculties`, `specialties` | `academic` | 7 |
+| 3 | `project_likes`, `project_comments` | `projects`, `interactions`, `feed` | 7 |
+| 4 | — | `chat`, `notifications` | 8 + WebSocket |
+| 5 | — | `jobs`, `recommendations`, `search` | ~12 |
+| 6 | — | `events`, `documents` | ~8 |
+| 7 | — | `admin` | ~10 |
+
+---
+
+*Dernière mise à jour : Phase 4 terminée — Prochaine : Phase 5 (Offres d'Emploi & IA)*
