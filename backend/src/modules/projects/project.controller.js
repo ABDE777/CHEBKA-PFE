@@ -1,0 +1,37 @@
+import * as projectService from './project.service.js';
+import { syncUserWithDb } from '../users/user.service.js';
+
+export const createProject = async (req, res) => {
+  try {
+    const user = await syncUserWithDb(req.user);
+    const project = await projectService.createProject(user.id, req.body);
+    res.status(201).json(project);
+  } catch (error) {
+    res.status(500).json({ message: 'Error creating project' });
+  }
+};
+
+export const getProjects = async (req, res) => {
+  const { limit, skip, search } = req.query;
+  try {
+    const projects = await projectService.getAllProjects({
+      limit: parseInt(limit, 10) || 10,
+      skip: parseInt(skip, 10) || 0,
+      search: search || ''
+    });
+    res.json(projects);
+  } catch (error) {
+    res.status(500).json({ message: 'Error fetching projects' });
+  }
+};
+
+export const getProjectById = async (req, res) => {
+  const { id } = req.params;
+  try {
+    const project = await projectService.getProjectById(id);
+    if (!project) return res.status(404).json({ message: 'Project not found' });
+    res.json(project);
+  } catch (error) {
+    res.status(500).json({ message: 'Error fetching project details' });
+  }
+};
