@@ -26,11 +26,15 @@ export const authenticate = asyncHandler(async (req, res, next) => {
     }
     
     try {
-      // Synchronize with local DB
-      await authService.syncUserWithKeycloak(decoded);
+      // Synchronize with local DB and get the local user object
+      const localUser = await authService.syncUserWithKeycloak(decoded);
       
-      // Decoded token contains user info from Keycloak
-      req.user = decoded;
+      // Decoded token contains user info from Keycloak, plus we add the local DB ID
+      req.user = {
+        ...decoded,
+        id: localUser.id // This is the UUID from PostgreSQL
+      };
+      
       next();
     } catch (syncError) {
       console.error('Error syncing user with Keycloak:', syncError);
