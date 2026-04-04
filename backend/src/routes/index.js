@@ -1,13 +1,13 @@
 import {Router} from 'express'
-import userRoutes from './modules/users/user.routes.js';
-import academicRoutes from './modules/academic/academic.routes.js';
-import projectRoutes from './modules/projects/project.routes.js';
-import interactionRoutes from './modules/interactions/interaction.routes.js';
-import feedRoutes from './modules/feed/feed.routes.js';
-import chatRoutes from './modules/chat/chat.routes.js';
-import notificationRoutes from './modules/notifications/notification.routes.js';
-import jobRoutes from './modules/jobs/job.routes.js';
-import recommendationRoutes from './modules/recommendations/recommendation.routes.js';
+import userRoutes from '../modules/users/user.routes.js';
+import academicRoutes from '../modules/academic/academic.routes.js';
+import projectRoutes from '../modules/projects/project.routes.js';
+import interactionRoutes from '../modules/interactions/interaction.routes.js';
+import feedRoutes from '../modules/feed/feed.routes.js';
+import chatRoutes from '../modules/chat/chat.routes.js';
+import notificationRoutes from '../modules/notifications/notification.routes.js';
+import jobRoutes from '../modules/jobs/job.routes.js';
+import recommendationRoutes from '../modules/recommendations/recommendation.routes.js';
 
 
 const router = Router()
