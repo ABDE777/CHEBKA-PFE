@@ -1,7 +1,7 @@
 import * as jobRepo from './job.repository.js';
 import * as notificationService from '../notifications/notification.service.js';
 
-export const createJobOffer = async (userId, companyId, jobData) => {
+export const createJobOffer = async (userId, companyId = null, jobData) => {
   const { 
     title, description, employment_type, work_mode, location, 
     salary_min, salary_max, experience_level, is_external, 

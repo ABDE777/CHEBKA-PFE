@@ -2,6 +2,17 @@ import { Router } from 'express';
 import { createJob, getJobs, getJobById, closeJob } from './job.controller.js';
 import { apply, getMyApplications, getApplicantsForJob, updateStatus } from './application.controller.js';
 import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import requireRole from '../../middlewares/requireRole.js';
+import validateRequest from '../../middlewares/validateRequest.js';
+import {
+  applicationIdParamsSchema,
+  applicationJobIdParamsSchema,
+  applyForJobBodySchema,
+  createJobBodySchema,
+  jobIdParamsSchema,
+  listJobsQuerySchema,
+  updateApplicationStatusBodySchema,
+} from './job.validation.js';
 
 const router = Router();
 
@@ -25,17 +36,52 @@ const router = Router();
  */
 // --- Jobs Routes ---
 // Publicly viewable jobs
-router.get('/', getJobs);
-router.get('/:id', getJobById);
+router.get('/', validateRequest({ query: listJobsQuerySchema }), getJobs);
+router.get('/:id', validateRequest({ params: jobIdParamsSchema }), getJobById);
 
-// Protected actions on Jobs (Recruiters/Admins)
-router.post('/', authMiddleware, createJob);
-router.patch('/:id/close', authMiddleware, closeJob);
+// Protected actions on Jobs (Recruiters/company_rep)
+router.post(
+  '/',
+  authMiddleware,
+  requireRole('company_rep', 'recruiter'),
+  validateRequest({ body: createJobBodySchema }),
+  createJob
+);
+router.patch(
+  '/:id/close',
+  authMiddleware,
+  requireRole('company_rep', 'recruiter'),
+  validateRequest({ params: jobIdParamsSchema }),
+  closeJob
+);
+router.get(
+  '/:jobId/applicants',
+  authMiddleware,
+  requireRole('company_rep', 'recruiter'),
+  validateRequest({ params: applicationJobIdParamsSchema }),
+  getApplicantsForJob
+);
+router.patch(
+  '/applications/:applicationId/status',
+  authMiddleware,
+  requireRole('company_rep', 'recruiter'),
+  validateRequest({
+    params: applicationIdParamsSchema,
+    body: updateApplicationStatusBodySchema,
+  }),
+  updateStatus
+);
 
 // --- Application Routes ---
-router.post('/:jobId/apply', authMiddleware, apply);
+router.post(
+  '/:jobId/apply',
+  authMiddleware,
+  validateRequest({
+    params: applicationJobIdParamsSchema,
+    body: applyForJobBodySchema,
+  }),
+  apply
+);
 router.get('/applications/me', authMiddleware, getMyApplications);
-router.get('/:jobId/applicants', authMiddleware, getApplicantsForJob);
-router.patch('/applications/:applicationId/status', authMiddleware, updateStatus);
 
 export default router;

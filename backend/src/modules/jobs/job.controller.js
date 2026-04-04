@@ -1,16 +1,37 @@
 import * as jobService from './job.service.js';
 import { syncUserWithDb } from '../users/user.service.js';
+import * as companyMemberRepo from '../companies/companyMember.repository.js';
 
 export const createJob = async (req, res) => {
   try {
     const user = await syncUserWithDb(req.user);
-    // Determine companyId from user profiles in reality. Assuming req.body.companyId for now if user has recruiter/company role
-    const companyId = req.body.companyId || null; 
-    
-    // Authorization check: Only recruiters or company reps should create jobs natively
-    if (!user.roles?.includes('recruiter') && !user.roles?.includes('company_rep') && !user.roles?.includes('admin')) {
-      // In a real scenario, we might restrict this. For MVP, we pass it.
-      // return res.status(403).json({ message: 'Forbidden: Missing permissions to create jobs.' });
+    const requestedCompanyId = req.body.companyId || null;
+    let companyId = null;
+
+    if (requestedCompanyId) {
+      const membership = await companyMemberRepo.findByUserAndCompanyId(user.id, requestedCompanyId);
+
+      if (!membership) {
+        return res.status(403).json({ message: 'You are not a member of the selected company' });
+      }
+
+      companyId = membership.company_id;
+    } else if (!req.body.is_external) {
+      const memberships = await companyMemberRepo.findByUserId(user.id);
+
+      if (memberships.length === 0) {
+        return res.status(403).json({
+          message: 'No company membership found. Provide a valid companyId or create an external job offer.',
+        });
+      }
+
+      if (memberships.length > 1) {
+        return res.status(400).json({
+          message: 'Multiple company memberships found. Please specify companyId explicitly.',
+        });
+      }
+
+      companyId = memberships[0].company_id;
     }
 
     const job = await jobService.createJobOffer(user.id, companyId, req.body);

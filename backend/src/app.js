@@ -22,7 +22,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Routes
-app.use('/api',mainRoute)
+app.use('/api', mainRoute)
 
 
 // Root route
