@@ -3,9 +3,11 @@ import { getKey } from '../config/keycloak.js';
 import { ApiError } from '../utils/ApiError.js';
 import httpStatus from 'http-status';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import * as authService from '../modules/auth/auth.service.js';
 
 /**
  * Middleware to authenticate requests using Keycloak Bearer tokens.
+ * This also synchronizes the user with the local database if it's their first login.
  */
 export const authenticate = asyncHandler(async (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -18,13 +20,21 @@ export const authenticate = asyncHandler(async (req, res, next) => {
 
   jwt.verify(token, getKey, {
     algorithms: ['RS256']
-  }, (err, decoded) => {
+  }, async (err, decoded) => {
     if (err) {
       return next(new ApiError(httpStatus.UNAUTHORIZED, "Token invalide ou expiré"));
     }
     
-    // Decoded token contains user info from Keycloak
-    req.user = decoded;
-    next();
+    try {
+      // Synchronize with local DB
+      await authService.syncUserWithKeycloak(decoded);
+      
+      // Decoded token contains user info from Keycloak
+      req.user = decoded;
+      next();
+    } catch (syncError) {
+      console.error('Error syncing user with Keycloak:', syncError);
+      return next(new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Erreur de synchronisation du profil utilisateur"));
+    }
   });
 });

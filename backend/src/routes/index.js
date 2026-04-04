@@ -11,11 +11,13 @@ import recommendationRoutes from '../modules/recommendations/recommendation.rout
 import eventsRoutes from '../modules/events/events.routes.js';
 import documentsRoutes from '../modules/documents/documents.routes.js';
 import adminRoutes from '../modules/admin/admin.routes.js';
+import authRoutes from '../modules/auth/auth.routes.js';
 import reportRoutes from '../modules/admin/report.routes.js';
 
 const router = Router()
 
 router.use('/v1/users', userRoutes);
+router.use('/v1/auth', authRoutes);
 router.use('/v1/academic', academicRoutes);
 router.use('/v1/projects', projectRoutes);
 router.use('/v1/interactions', interactionRoutes);

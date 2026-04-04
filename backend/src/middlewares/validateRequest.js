@@ -18,7 +18,13 @@ export const validateRequest = ({ body, params, query } = {}) => {
         continue;
       }
 
-      req[key] = result.data;
+      if (key === 'body') {
+        req.body = result.data;
+      } else {
+        // For query and params, we use Object.assign to avoid overwriting readonly properties
+        Object.keys(req[key]).forEach(k => delete req[key][k]);
+        Object.assign(req[key], result.data);
+      }
     }
 
     if (Object.keys(errors).length > 0) {
