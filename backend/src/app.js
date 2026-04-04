@@ -2,15 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
-import userRoutes from './modules/users/user.routes.js';
-import academicRoutes from './modules/academic/academic.routes.js';
-import projectRoutes from './modules/projects/project.routes.js';
-import interactionRoutes from './modules/interactions/interaction.routes.js';
-import feedRoutes from './modules/feed/feed.routes.js';
-import chatRoutes from './modules/chat/chat.routes.js';
-import notificationRoutes from './modules/notifications/notification.routes.js';
-import jobRoutes from './modules/jobs/job.routes.js';
-import recommendationRoutes from './modules/recommendations/recommendation.routes.js';
+import mainRoute from './routes/index.js';
 import swaggerUi from 'swagger-ui-express';
 import { swaggerSpec } from './config/swagger.js';
 
@@ -30,15 +22,8 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Routes
-app.use('/api/v1/users', userRoutes);
-app.use('/api/v1/academic', academicRoutes);
-app.use('/api/v1/projects', projectRoutes);
-app.use('/api/v1/interactions', interactionRoutes);
-app.use('/api/v1/feed', feedRoutes);
-app.use('/api/v1/chat', chatRoutes);
-app.use('/api/v1/notifications', notificationRoutes);
-app.use('/api/v1/jobs', jobRoutes);
-app.use('/api/v1/recommendations', recommendationRoutes);
+app.use('/api',mainRoute)
+
 
 // Root route
 app.get('/', (req, res) => {
