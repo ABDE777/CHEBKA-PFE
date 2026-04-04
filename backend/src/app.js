@@ -9,6 +9,8 @@ import interactionRoutes from './modules/interactions/interaction.routes.js';
 import feedRoutes from './modules/feed/feed.routes.js';
 import chatRoutes from './modules/chat/chat.routes.js';
 import notificationRoutes from './modules/notifications/notification.routes.js';
+import jobRoutes from './modules/jobs/job.routes.js';
+import recommendationRoutes from './modules/recommendations/recommendation.routes.js';
 
 const app = express();
 
@@ -30,6 +32,8 @@ app.use('/api/v1/interactions', interactionRoutes);
 app.use('/api/v1/feed', feedRoutes);
 app.use('/api/v1/chat', chatRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
+app.use('/api/v1/jobs', jobRoutes);
+app.use('/api/v1/recommendations', recommendationRoutes);
 
 // Root route
 app.get('/', (req, res) => {
@@ -44,6 +48,8 @@ app.get('/', (req, res) => {
       '/api/v1/feed',
       '/api/v1/chat',
       '/api/v1/notifications',
+      '/api/v1/jobs',
+      '/api/v1/recommendations',
     ],
   });
 });
