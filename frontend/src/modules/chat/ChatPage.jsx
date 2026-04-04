@@ -17,7 +17,8 @@ const ChatPage = () => {
   const [messageInput, setMessageInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [showNewChatModal, setShowNewChatModal] = useState(false);
-  const [participantId, setParticipantId] = useState('');
+  const [conversationTitle, setConversationTitle] = useState('');
+  const [titleError, setTitleError] = useState('');
   const [messages, setMessages] = useState([]);
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef(null);
@@ -93,16 +94,25 @@ const ChatPage = () => {
   };
 
   const handleStartNewChat = async () => {
-    if (!participantId.trim()) return;
+    const trimmedTitle = conversationTitle.trim();
+    if (!trimmedTitle) return;
+
+    if (trimmedTitle.length < 2) {
+      setTitleError('Conversation name must be at least 2 characters');
+      return;
+    }
+
+    setTitleError('');
     try {
-      const result = await startDirectChat(participantId.trim()).unwrap();
+      const result = await startDirectChat(trimmedTitle).unwrap();
       setShowNewChatModal(false);
-      setParticipantId('');
+      setConversationTitle('');
       if (result.chatroom) {
         setSelectedChatroom(result.chatroom);
       }
     } catch (error) {
       console.error('Failed to start chat:', error);
+      setTitleError(error.data?.message || 'Failed to create conversation.');
     }
   };
 
@@ -207,8 +217,8 @@ const ChatPage = () => {
                 key={room.id}
                 onClick={() => setSelectedChatroom(room)}
                 className={`flex items-center gap-3 p-3 mx-2 my-1 rounded-xl cursor-pointer transition ${selectedChatroom?.id === room.id
-                    ? 'bg-blue-50 border border-blue-200'
-                    : 'hover:bg-slate-50 border border-transparent'
+                  ? 'bg-blue-50 border border-blue-200'
+                  : 'hover:bg-slate-50 border border-transparent'
                   }`}
               >
                 <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white font-semibold">
@@ -328,8 +338,8 @@ const ChatPage = () => {
                           {!isMe && !showAvatar && <div className="w-8" />}
                           <div
                             className={`px-4 py-2 rounded-2xl ${isMe
-                                ? 'bg-blue-600 text-white rounded-br-md'
-                                : 'bg-slate-100 text-slate-700 rounded-bl-md'
+                              ? 'bg-blue-600 text-white rounded-br-md'
+                              : 'bg-slate-100 text-slate-700 rounded-bl-md'
                               }`}
                           >
                             <p className="text-sm">{message.content}</p>
@@ -398,19 +408,27 @@ const ChatPage = () => {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl p-6 w-full max-w-md">
             <h2 className="text-lg font-bold text-slate-900 mb-4">Start New Conversation</h2>
-            <p className="text-slate-500 text-sm mb-4">Enter the username or user ID of the person you want to chat with.</p>
+            <p className="text-slate-500 text-sm mb-2">Enter a name for the new conversation.</p>
             <input
               type="text"
-              value={participantId}
-              onChange={(e) => setParticipantId(e.target.value)}
-              placeholder="Username or User ID"
-              className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 mb-4"
+              value={conversationTitle}
+              onChange={(e) => {
+                setConversationTitle(e.target.value);
+                setTitleError('');
+              }}
+              placeholder="Conversation name"
+              className={`w-full px-4 py-3 bg-slate-100 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 mb-2 ${titleError ? 'border-red-300' : 'border-slate-200'
+                }`}
             />
+            {titleError && (
+              <p className="text-red-500 text-sm mb-4">{titleError}</p>
+            )}
             <div className="flex gap-3">
               <button
                 onClick={() => {
                   setShowNewChatModal(false);
-                  setParticipantId('');
+                  setConversationTitle('');
+                  setTitleError('');
                 }}
                 className="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-sm font-medium hover:bg-slate-200 transition"
               >
@@ -418,10 +436,10 @@ const ChatPage = () => {
               </button>
               <button
                 onClick={handleStartNewChat}
-                disabled={!participantId.trim()}
+                disabled={!conversationTitle.trim()}
                 className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition disabled:opacity-50"
               >
-                Start Chat
+                Create Chat
               </button>
             </div>
           </div>

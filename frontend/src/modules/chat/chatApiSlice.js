@@ -16,10 +16,10 @@ export const chatApiSlice = apiSlice.injectEndpoints({
 
     // POST /api/v1/chat/direct - Start direct conversation
     startDirectChat: builder.mutation({
-      query: (participantId) => ({
+      query: (title) => ({
         url: '/chat/direct',
         method: 'POST',
-        body: { participantId },
+        body: { title },
       }),
       invalidatesTags: ['Chatroom'],
     }),

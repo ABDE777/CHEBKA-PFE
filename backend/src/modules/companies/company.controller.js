@@ -1,5 +1,6 @@
 import * as companyService from './company.service.js';
 import * as companyMemberService from './companyMember.service.js';
+import { syncUserWithDb } from '../users/user.service.js';
 
 export const getCompanies = async (req, res, next) => {
   try {
@@ -25,8 +26,8 @@ export const getCompanyById = async (req, res, next) => {
 
 export const createCompany = async (req, res, next) => {
   try {
-    const userId = req.user?.sub;
-    const company = await companyService.createCompany(req.body, userId);
+    const user = await syncUserWithDb(req.user);
+    const company = await companyService.createCompany(req.body, user.id);
     res.status(201).json(company);
   } catch (error) {
     next(error);
@@ -36,8 +37,8 @@ export const createCompany = async (req, res, next) => {
 export const updateCompany = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const userId = req.user?.sub;
-    const company = await companyService.updateCompany(id, req.body, userId);
+    const user = await syncUserWithDb(req.user);
+    const company = await companyService.updateCompany(id, req.body, user.id);
     res.json(company);
   } catch (error) {
     if (error.message === 'Company not found') {
@@ -53,8 +54,8 @@ export const updateCompany = async (req, res, next) => {
 export const requestVerification = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const userId = req.user?.sub;
-    const result = await companyService.requestVerification(id, userId);
+    const user = await syncUserWithDb(req.user);
+    const result = await companyService.requestVerification(id, user.id);
     res.status(201).json(result);
   } catch (error) {
     if (error.message === 'Company not found') {
@@ -72,8 +73,8 @@ export const requestVerification = async (req, res, next) => {
 
 export const getMyCompanyMemberships = async (req, res, next) => {
   try {
-    const userId = req.user?.sub;
-    const memberships = await companyMemberService.getUserMemberships(userId);
+    const user = await syncUserWithDb(req.user);
+    const memberships = await companyMemberService.getUserMemberships(user.id);
     res.json(memberships);
   } catch (error) {
     next(error);

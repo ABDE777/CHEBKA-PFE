@@ -1,32 +1,44 @@
 import * as chatRepo from './chat.repository.js';
 import * as notificationService from '../notifications/notification.service.js';
 
-export const createDirectChat = async (creatorId, targetUserId) => {
-  // Check existing direct chatroom
-  const existing = await chatRepo.findDirectChatroom(creatorId, targetUserId);
-  if (existing) return existing;
+export const createDirectChat = async (creatorId, title) => {
+  try {
+    // Create chatroom with the provided title
+    const chatroom = await chatRepo.createChatroom({
+      room_type: 'project',
+      title: title,
+      created_by: creatorId,
+    });
 
-  const chatroom = await chatRepo.createChatroom({
-    room_type: 'direct',
-    title: 'Direct Message',
-    created_by: creatorId,
-    chatroom_members: {
-      create: [
-        { user_id: creatorId },
-        { user_id: targetUserId },
-      ],
-    },
-  });
+    // Add creator as member
+    await chatRepo.addMemberToChatroom(chatroom.id, creatorId);
 
-  return chatroom;
+    // Return chatroom with members
+    return await chatRepo.getUserChatrooms(creatorId).then(rooms => 
+      rooms.find(r => r.id === chatroom.id)
+    );
+  } catch (error) {
+    console.error('Error creating direct chat:', error);
+    throw new Error('Failed to create direct chat: ' + error.message);
+  }
 };
 
 export const getChatroomsForUser = async (userId) => {
-  return await chatRepo.getUserChatrooms(userId);
+  try {
+    return await chatRepo.getUserChatrooms(userId);
+  } catch (error) {
+    console.error('Error getting chatrooms:', error);
+    return [];
+  }
 };
 
 export const getHistory = async (chatroomId, limit, cursor) => {
-  return await chatRepo.getChatHistory(chatroomId, limit, cursor);
+  try {
+    return await chatRepo.getChatHistory(chatroomId, limit, cursor);
+  } catch (error) {
+    console.error('Error getting chat history:', error);
+    return [];
+  }
 };
 
 export const persistAndBroadcastMessage = async (io, chatroomId, senderId, content) => {

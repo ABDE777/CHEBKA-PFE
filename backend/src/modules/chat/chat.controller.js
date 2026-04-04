@@ -23,12 +23,21 @@ export const getMessages = async (req, res) => {
 };
 
 export const startDirectChat = async (req, res) => {
-  const { targetUserId } = req.body;
+  const { title } = req.body;
   try {
+    console.log('Starting direct chat with title:', title);
+    
+    if (!title || title.length < 2) {
+      return res.status(400).json({ message: 'Conversation title must be at least 2 characters' });
+    }
+    
     const user = await syncUserWithDb(req.user);
-    const chatroom = await chatService.createDirectChat(user.id, targetUserId);
+    console.log('Current user ID:', user.id);
+    
+    const chatroom = await chatService.createDirectChat(user.id, title);
     res.status(201).json(chatroom);
   } catch (error) {
-    res.status(500).json({ message: 'Error creating direct chat' });
+    console.error('Error creating direct chat:', error);
+    res.status(500).json({ message: 'Error creating direct chat: ' + error.message });
   }
 };

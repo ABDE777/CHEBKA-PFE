@@ -6,38 +6,84 @@ import { generateEmbedding } from '../documents/document.matching.js';
  * (In the full version, this will merge AI embeddings + SQL exact matches)
  */
 export const getRecommendedJobsForUser = async (userId, limit = 10) => {
-  // 1. Get user skills
-  const user = await prisma.users.findUnique({
-    where: { id: userId },
-    include: {
-      user_skills: { include: { skills: true } }
+  try {
+    // 1. Get user skills
+    const user = await prisma.users.findUnique({
+      where: { id: userId },
+      include: {
+        user_skills: { include: { skills: true } },
+        profiles: true
+      }
+    });
+
+    if (!user || !user.user_skills || user.user_skills.length === 0) {
+      // Fallback: return latest jobs
+      return await prisma.job_offers.findMany({ 
+        where: { status: 'published' },
+        take: limit, 
+        orderBy: { created_at: 'desc' }
+      });
     }
-  });
 
-  if (!user || user.user_skills.length === 0) {
-    // Fallback: return latest jobs
-    return await prisma.job_offers.findMany({ take: limit, orderBy: { created_at: 'desc' }});
+    // 2. Try semantic matching, fallback to skill-based if embedding fails
+    try {
+      // Hybrid Matching: Semantic + Exact Skills
+      const userText = `${user.profiles?.headline || ''} ${user.profiles?.bio || ''} ${user.user_skills.map(s => s.skills?.name || '').join(' ')}`.trim();
+      
+      if (!userText) throw new Error('No user text for embedding');
+      
+      const userEmbedding = await generateEmbedding(userText);
+
+      // Search for the most relevant jobs using pgvector distance <=>
+      const semanticJobs = await prisma.$queryRaw`
+        SELECT jo.*, 1 - (dc.embedding <=> ${userEmbedding}::vector) as semantic_score
+        FROM job_offers jo
+        JOIN documents d ON d.related_entity_id = jo.id AND d.related_entity_type = 'job_offer'
+        JOIN document_chunks dc ON dc.document_id = d.id
+        WHERE jo.status = 'published'
+        ORDER BY dc.embedding <=> ${userEmbedding}::vector
+        LIMIT ${limit}
+      `;
+
+      return semanticJobs.map(job => ({
+        ...job,
+        matchScore: Math.round(job.semantic_score * 100)
+      }));
+    } catch (embeddingError) {
+      console.warn('Embedding generation failed, falling back to skill-based matching:', embeddingError.message);
+      
+      // Fallback: Skill-based matching
+      const userSkillIds = user.user_skills.map(s => s.skill_id);
+      const jobs = await prisma.job_offers.findMany({
+        where: {
+          status: 'published',
+          job_offer_skills: {
+            some: { skill_id: { in: userSkillIds } }
+          }
+        },
+        include: { job_offer_skills: true },
+        take: limit,
+        orderBy: { created_at: 'desc' }
+      });
+      
+      return jobs.map(job => {
+        const jobSkillIds = job.job_offer_skills.map(js => js.skill_id);
+        const matchCount = userSkillIds.filter(id => jobSkillIds.includes(id)).length;
+        const score = job.job_offer_skills.length > 0 
+          ? Math.round((matchCount / job.job_offer_skills.length) * 100)
+          : 0;
+        return { ...job, matchScore: score };
+      }).sort((a, b) => b.matchScore - a.matchScore);
+    }
+  } catch (error) {
+    console.error('Error in getRecommendedJobsForUser:', error);
+    // Final fallback: return recent published jobs
+    return await prisma.job_offers.findMany({
+      where: { status: 'published' },
+      take: limit,
+      orderBy: { created_at: 'desc' }
+    });
   }
-
-  // 2. Hybrid Matching: Semantic + Exact Skills
-  const userText = `${user.profiles?.headline} ${user.profiles?.bio} ${user.user_skills.map(s => s.skills.name).join(' ')}`;
-  const userEmbedding = await generateEmbedding(userText); // local transformer
-
-  // Search for the most relevant jobs using pgvector distance <=>
-  const semanticJobs = await prisma.$queryRaw`
-    SELECT jo.*, 1 - (dc.embedding <=> ${userEmbedding}::vector) as semantic_score
-    FROM job_offers jo
-    JOIN documents d ON d.related_entity_id = jo.id AND d.related_entity_type = 'job_offer'
-    JOIN document_chunks dc ON dc.document_id = d.id
-    WHERE jo.status = 'published'
-    ORDER BY dc.embedding <=> ${userEmbedding}::vector
-    LIMIT ${limit}
-  `;
-
-  return semanticJobs.map(job => ({
-    ...job,
-    matchScore: Math.round(job.semantic_score * 100)
-  }));
 };
 
 export const getRecommendedCandidatesForJob = async (jobId, limit = 10) => {

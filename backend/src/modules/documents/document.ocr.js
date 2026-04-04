@@ -27,11 +27,24 @@ export const extractTextFromImage = async (filePath) => {
 export const extractTextFromPDF = async (filePath) => {
   try {
     const dataBuffer = fs.readFileSync(filePath);
+    
+    // Check if pdf-parse is available
+    if (typeof pdfParse !== 'function') {
+      console.error('pdf-parse is not a function, type:', typeof pdfParse);
+      throw new Error('PDF parsing library not loaded correctly');
+    }
+    
     const data = await pdfParse(dataBuffer);
+    
+    if (!data || !data.text) {
+      throw new Error('PDF parsed but no text extracted');
+    }
+    
     return data.text;
   } catch (error) {
-    console.error('PDF Parse error:', error);
-    throw new Error('Failed to extract text from PDF');
+    console.error('PDF Parse error:', error.message);
+    // Return empty text but don't crash - caller can handle gracefully
+    return '';
   }
 };
 
@@ -41,11 +54,17 @@ export const extractTextFromPDF = async (filePath) => {
  * @param {string} mimeType 
  */
 export const extractText = async (filePath, mimeType) => {
-  if (mimeType === 'application/pdf') {
-    return await extractTextFromPDF(filePath);
-  } else if (mimeType.startsWith('image/')) {
-    return await extractTextFromImage(filePath);
-  } else {
-    throw new Error('Unsupported file type for OCR');
+  try {
+    if (mimeType === 'application/pdf') {
+      return await extractTextFromPDF(filePath);
+    } else if (mimeType.startsWith('image/')) {
+      return await extractTextFromImage(filePath);
+    } else {
+      console.warn('Unsupported file type for OCR:', mimeType);
+      return '';
+    }
+  } catch (error) {
+    console.error('Extract text error:', error.message);
+    return '';
   }
 };
