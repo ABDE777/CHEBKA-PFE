@@ -59,3 +59,16 @@ export const getPendingRequests = async () => {
     include: { companies: true, users_company_verification_requests_requested_byTousers: true }
   });
 };
+
+/**
+ * Creates a simple verification request without documents
+ */
+export const createRequest = async ({ company_id, requested_by }) => {
+  return await prisma.company_verification_requests.create({
+    data: {
+      company_id,
+      requested_by,
+      status: 'pending'
+    }
+  });
+};

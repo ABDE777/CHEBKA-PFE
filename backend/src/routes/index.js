@@ -14,6 +14,7 @@ import adminRoutes from '../modules/admin/admin.routes.js';
 import authRoutes from '../modules/auth/auth.routes.js';
 import reportRoutes from '../modules/admin/report.routes.js';
 import searchRoutes from '../modules/search/search.routes.js';
+import companyRoutes from '../modules/companies/company.routes.js';
 
 const router = Router()
 
@@ -30,6 +31,7 @@ router.use('/v1/recommendations', recommendationRoutes);
 router.use('/v1/events', eventsRoutes);
 router.use('/v1/documents', documentsRoutes);
 router.use('/v1/search', searchRoutes);
+router.use('/v1/companies', companyRoutes);
 router.use('/v1/admin', adminRoutes);
 router.use('/v1/reports', reportRoutes);
 
