@@ -11,4 +11,4 @@ const runInTransaction = async (callback) => {
     });
 };
 
-module.exports = { runInTransaction };
+export default runInTransaction

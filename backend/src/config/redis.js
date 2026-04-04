@@ -1,4 +1,4 @@
-const { Redis } = require('ioredis');
+import { Redis } from 'ioredis';
 
 // Connects to "redis" host if running inside Docker Compose, otherwise falls back to localhost for local testing
 const redisClient = new Redis({
@@ -14,4 +14,4 @@ redisClient.on('error', (err) => {
     console.error('❌ Redis Connection Error:', err);
 });
 
-module.exports = redisClient;
+export default redisClient;

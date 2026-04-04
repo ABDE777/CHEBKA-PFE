@@ -1,5 +1,5 @@
 // Auto-generated service stub for AI Chat Assistant (RAG)
-const processUserQuery = async (userId, userMessage) => {
+export const processUserQuery = async (userId, userMessage) => {
     // 1. Fetch user's chunks using pgvector (semantic.queries.js)
     // 2. Fetch user's structured portfolio profile
     // 3. Feed context + userMessage to LLM (OpenAI/Other)
@@ -7,12 +7,10 @@ const processUserQuery = async (userId, userMessage) => {
     throw new Error('Not implemented');
 };
 
-const getChatHistory = async (userId) => {
+export const getChatHistory = async (userId) => {
     throw new Error('Not implemented');
 };
 
-const clearChatHistory = async (userId) => {
+export const clearChatHistory = async (userId) => {
     throw new Error('Not implemented');
 };
-
-module.exports = { processUserQuery, getChatHistory, clearChatHistory };
