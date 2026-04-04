@@ -17,17 +17,68 @@ router.use(authMiddleware)
  *     responses:
  *       200:
  *         description: OK
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/User' }
  */
-// GET /api/v1/users/me -> Get current user full data
 router.get('/me', getMe);
 
-// PATCH /api/v1/users/profile -> Update bio, availability, links
+/**
+ * @swagger
+ * /api/v1/users/profile:
+ *   patch:
+ *     summary: Update current user profile (bio, headline)
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/Profile' }
+ *     responses:
+ *       200:
+ *         description: Profile updated successfully
+ */
 router.patch('/profile', updateProfile);
 
-// POST /api/v1/users/skills -> Map a skill to user
+/**
+ * @swagger
+ * /api/v1/users/skills:
+ *   post:
+ *     summary: Add a technical skill to user profile
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               skillId: { type: 'string' }
+ *     responses:
+ *       201:
+ *         description: Skill added
+ */
 router.post('/skills', addSkill);
 
-// DELETE /api/v1/users/skills/:skillId -> Unmap a skill
+/**
+ * @swagger
+ * /api/v1/users/skills/{skillId}:
+ *   delete:
+ *     summary: Remove a technical skill from user profile
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: skillId
+ *         required: true
+ *         schema: { type: 'string' }
+ *     responses:
+ *       200:
+ *         description: Skill removed
+ */
 router.delete('/skills/:skillId', removeSkill);
 
 export default router;

@@ -35,3 +35,15 @@ export const getProjectById = async (req, res) => {
     res.status(500).json({ message: 'Error fetching project details' });
   }
 };
+
+export const addMember = async (req, res) => {
+  const { projectId } = req.params;
+  const { userId, roleId } = req.body;
+  try {
+    const result = await projectService.addMember(projectId, userId, roleId);
+    res.status(201).json(result);
+  } catch (error) {
+    res.status(500).json({ message: 'Error adding member to project' });
+  }
+};
+

@@ -20,9 +20,48 @@ const options = {
           type: 'http',
           scheme: 'bearer',
           bearerFormat: 'JWT',
-          description: 'Enter Keycloak JWT token here'
+          description: 'Saisissez votre token Keycloak ici'
         },
       },
+      schemas: {
+        User: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            email: { type: 'string', format: 'email' },
+            username: { type: 'string' },
+            subscription_tier: { type: 'string', enum: ['free', 'premium', 'enterprise'] }
+          }
+        },
+        Profile: {
+          type: 'object',
+          properties: {
+            first_name: { type: 'string' },
+            last_name: { type: 'string' },
+            headline: { type: 'string' },
+            bio: { type: 'string' },
+            avatar_url: { type: 'string' }
+          }
+        },
+        Job: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            title: { type: 'string' },
+            description: { type: 'string' },
+            status: { type: 'string', enum: ['draft', 'published', 'closed'] }
+          }
+        },
+        Project: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            title: { type: 'string' },
+            description: { type: 'string' },
+            progress_pct: { type: 'integer', minimum: 0, maximum: 100 }
+          }
+        }
+      }
     },
     security: [
       {

@@ -74,3 +74,15 @@ export const getProjectById = async (id) => {
     }
   });
 };
+
+export const addMember = async (projectId, userId, roleId = null) => {
+  return await prisma.project_members.create({
+    data: {
+      project_id: projectId,
+      user_id: userId,
+      role_id: roleId,
+      status: 'active'
+    }
+  });
+};
+

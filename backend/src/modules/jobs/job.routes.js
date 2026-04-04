@@ -72,7 +72,23 @@ router.patch(
   updateStatus
 );
 
-// --- Application Routes ---
+/**
+ * @swagger
+ * /api/v1/jobs/{jobId}/apply:
+ *   post:
+ *     summary: Apply for a job offer
+ *     tags: [Jobs]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: jobId
+ *         required: true
+ *         schema: { type: 'string' }
+ *     responses:
+ *       201:
+ *         description: Application submitted
+ */
 router.post(
   '/:jobId/apply',
   authMiddleware,
@@ -82,6 +98,19 @@ router.post(
   }),
   apply
 );
+
+/**
+ * @swagger
+ * /api/v1/jobs/applications/me:
+ *   get:
+ *     summary: Get my job applications
+ *     tags: [Jobs]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of applications
+ */
 router.get('/applications/me', authMiddleware, getMyApplications);
 
 export default router;
