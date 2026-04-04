@@ -51,6 +51,16 @@ export const companiesApiSlice = apiSlice.injectEndpoints({
       query: () => '/companies/my-memberships',
       providesTags: ['CompanyMembership'],
     }),
+
+    // POST /api/v1/companies/:id/join - Request to join a company
+    requestJoin: builder.mutation({
+      query: ({ companyId, message }) => ({
+        url: `/companies/${companyId}/join`,
+        method: 'POST',
+        body: { message },
+      }),
+      invalidatesTags: ['CompanyMembership'],
+    }),
   }),
 });
 
@@ -61,4 +71,5 @@ export const {
   useUpdateCompanyMutation,
   useRequestVerificationMutation,
   useGetMyCompanyMembershipsQuery,
+  useRequestJoinMutation,
 } = companiesApiSlice;

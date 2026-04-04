@@ -3,7 +3,8 @@ import {
   useGetCompaniesQuery,
   useGetMyCompanyMembershipsQuery,
   useCreateCompanyMutation,
-  useRequestVerificationMutation
+  useRequestVerificationMutation,
+  useRequestJoinMutation
 } from './companiesApiSlice';
 import { useKeycloakAuth } from '../../components/KeycloakProvider';
 import {
@@ -26,6 +27,9 @@ const CompaniesPage = () => {
   const { data: myMemberships, isLoading: loadingMemberships } = useGetMyCompanyMembershipsQuery();
   const [createCompany, { isLoading: isCreating }] = useCreateCompanyMutation();
   const [requestVerification, { isLoading: isRequestingVerification }] = useRequestVerificationMutation();
+  const [requestJoin, { isLoading: isRequestingJoin }] = useRequestJoinMutation();
+  const [showJoinModal, setShowJoinModal] = useState(false);
+  const [joinMessage, setJoinMessage] = useState('');
 
   const [formData, setFormData] = useState({
     name: '',
@@ -69,6 +73,19 @@ const CompaniesPage = () => {
       await requestVerification(companyId).unwrap();
     } catch (error) {
       console.error('Failed to request verification:', error);
+    }
+  };
+
+  const handleRequestJoin = async () => {
+    if (!selectedCompany) return;
+    try {
+      await requestJoin({ companyId: selectedCompany.id, message: joinMessage }).unwrap();
+      setShowJoinModal(false);
+      setJoinMessage('');
+      alert('Join request sent successfully!');
+    } catch (error) {
+      console.error('Failed to request join:', error);
+      alert('Failed to send join request. You may already have a pending request.');
     }
   };
 
@@ -459,6 +476,17 @@ const CompaniesPage = () => {
             </div>
 
             <div className="flex gap-3">
+              {/* Join Button - for non-members */}
+              {!isCompanyMember(selectedCompany.id) && (
+                <button
+                  onClick={() => setShowJoinModal(true)}
+                  className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition"
+                >
+                  Request to Join
+                </button>
+              )}
+
+              {/* Verification Request - for owners only */}
               {isCompanyMember(selectedCompany.id) && getMyRole(selectedCompany.id) === 'owner' && !selectedCompany.is_verified && (
                 <button
                   onClick={() => handleRequestVerification(selectedCompany.id)}

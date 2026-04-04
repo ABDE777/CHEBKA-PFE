@@ -15,7 +15,10 @@ import ReportsPage from './modules/admin/ReportsPage';
 import EventsPage from './modules/events/EventsPage';
 import ChatPage from './modules/chat/ChatPage';
 import RecommendationsPage from './modules/recommendations/RecommendationsPage';
+import CVBuilderPage from './modules/cvbuilder/CVBuilderPage';
+import AIAssistantPage from './modules/aiassistant/AIAssistantPage';
 import SearchPage from './modules/search/SearchPage';
+import PremiumPage from './modules/premium/PremiumPage';
 import CompaniesPage from './modules/companies/CompaniesPage';
 import AboutPage from './pages/AboutPage';
 
@@ -55,7 +58,13 @@ function App() {
 
             <Route path="recommendations" element={<RecommendationsPage />} />
 
+            <Route path="cv-builder" element={<CVBuilderPage />} />
+
+            <Route path="ai-assistant" element={<AIAssistantPage />} />
+
             <Route path="search" element={<SearchPage />} />
+
+            <Route path="premium" element={<PremiumPage />} />
 
             <Route path="companies" element={<CompaniesPage />} />
 
