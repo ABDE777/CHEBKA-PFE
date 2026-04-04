@@ -1,5 +1,17 @@
 import prisma from '../../database/prisma.js';
 
+// Defensive check for Prisma client initialization
+if (!prisma) {
+  throw new Error('Prisma client failed to load from ../../database/prisma.js');
+}
+
+const ensurePrismaModel = (modelName) => {
+  if (!prisma[modelName]) {
+    throw new Error(`Prisma model '${modelName}' is undefined. Available models: ${Object.keys(prisma).filter(k => !k.startsWith('_') && typeof prisma[k] === 'object').join(', ')}`);
+  }
+  return prisma[modelName];
+};
+
 /**
  * Get global counts for the admin dashboard
  */
@@ -32,8 +44,35 @@ export const getUserRoleDistribution = async () => {
 };
 
 /**
- * Log an administrative action
+ * Get detailed user stats for dashboard
  */
+export const getUserStats = async () => {
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+  const [totalUsers, activeUsers, newUsers, studentCount] = await Promise.all([
+    prisma.users.count(),
+    prisma.users.count({ where: { is_active: true } }),
+    prisma.users.count({ where: { created_at: { gte: thirtyDaysAgo } } }),
+    prisma.users.count({ where: { global_role: 'student' } })
+  ]);
+
+  // Calculate retention rate (users who logged in within last 30 days)
+  const retainedUsers = await prisma.users.count({
+    where: {
+      last_login_at: { gte: thirtyDaysAgo }
+    }
+  });
+  const retentionRate = totalUsers > 0 ? Math.round((retainedUsers / totalUsers) * 100) : 0;
+
+  return {
+    totalUsers,
+    activeUsers,
+    newUsers,
+    studentCount,
+    retentionRate
+  };
+};
 export const logActivity = async (data) => {
   return await prisma.activity_logs.create({
     data
@@ -128,14 +167,30 @@ export const updateUser = async (id, data) => {
     updateData.is_active = data.status === 'active';
   }
   
-  return await prisma.users.update({
+  const usersModel = ensurePrismaModel('users');
+  return await usersModel.update({
     where: { id },
     data: updateData
   });
 };
 
 export const deleteUser = async (id) => {
-  return await prisma.users.delete({
+  const usersModel = ensurePrismaModel('users');
+  return await usersModel.delete({
     where: { id }
+  });
+};
+
+export const createUser = async (data) => {
+  const usersModel = ensurePrismaModel('users');
+  return await usersModel.create({
+    data: {
+      keycloak_id: data.keycloak_id || `temp_${Date.now()}`,
+      email: data.email,
+      username: data.username,
+      global_role: data.role || 'student',
+      is_active: true,
+      subscription_tier: 'free'
+    }
   });
 };

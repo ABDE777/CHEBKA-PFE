@@ -68,3 +68,13 @@ export const deleteUser = async (req, res) => {
     res.status(400).json({ message: error.message });
   }
 };
+
+export const createUser = async (req, res) => {
+  try {
+    const user = await syncUserWithDb(req.user);
+    const result = await adminService.createNewUser(req.body, user.id);
+    res.status(201).json(result);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+};

@@ -3,6 +3,7 @@ import {
   useGetAllUsersQuery,
   useUpdateUserMutation,
   useDeleteUserMutation,
+  useCreateUserMutation,
 } from './adminApiSlice';
 import {
   FiUsers, FiSearch, FiEdit2, FiTrash2, FiCheckCircle, FiXCircle,
@@ -43,8 +44,7 @@ const AdminUsersPage = () => {
   });
 
   const [createForm, setCreateForm] = useState({
-    first_name: '',
-    last_name: '',
+    username: '',
     email: '',
     password: '',
     role: 'student',
@@ -60,6 +60,7 @@ const AdminUsersPage = () => {
 
   const [updateUser, { isLoading: isUpdating }] = useUpdateUserMutation();
   const [deleteUser, { isLoading: isDeleting }] = useDeleteUserMutation();
+  const [createUser, { isLoading: isCreating }] = useCreateUserMutation();
 
   const users = usersData?.users || [];
   const totalUsers = usersData?.total || 0;
@@ -107,11 +108,10 @@ const AdminUsersPage = () => {
   const handleCreateUser = async (e) => {
     e.preventDefault();
     try {
-      await updateUser({ ...createForm, id: 'new' }).unwrap();
+      await createUser(createForm).unwrap();
       setIsCreateModalOpen(false);
       setCreateForm({
-        first_name: '',
-        last_name: '',
+        username: '',
         email: '',
         password: '',
         role: 'student',
@@ -457,29 +457,16 @@ const AdminUsersPage = () => {
           <div className="bg-white rounded-2xl p-6 w-full max-w-md">
             <h2 className="text-xl font-bold text-slate-900 mb-4">Add New User</h2>
             <form onSubmit={handleCreateUser} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">First Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={createForm.first_name}
-                    onChange={(e) => setCreateForm({ ...createForm, first_name: e.target.value })}
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                    placeholder="John"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Last Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={createForm.last_name}
-                    onChange={(e) => setCreateForm({ ...createForm, last_name: e.target.value })}
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                    placeholder="Doe"
-                  />
-                </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Username</label>
+                <input
+                  type="text"
+                  required
+                  value={createForm.username}
+                  onChange={(e) => setCreateForm({ ...createForm, username: e.target.value })}
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                  placeholder="johndoe"
+                />
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>

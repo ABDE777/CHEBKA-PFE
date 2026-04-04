@@ -1,12 +1,25 @@
 import * as adminRepo from './admin.repository.js';
 
 export const getDashboardStats = async () => {
-  const [counts, roles] = await Promise.all([
+  const [counts, roles, userStats] = await Promise.all([
     adminRepo.getGlobalStats(),
-    adminRepo.getUserRoleDistribution()
+    adminRepo.getUserRoleDistribution(),
+    adminRepo.getUserStats()
   ]);
 
   return {
+    // Overview counts
+    totalUsers: userStats.totalUsers,
+    activeUsers: userStats.activeUsers,
+    newUsers: userStats.newUsers,
+    retentionRate: userStats.retentionRate,
+    studentCount: userStats.studentCount,
+    
+    // Growth (placeholder calculations - compare with previous period)
+    usersGrowth: 0,
+    newUsersGrowth: 0,
+    
+    // Additional stats
     overview: counts,
     userDistribution: roles.map(r => ({ role: r.global_role, count: r._count.id }))
   };
@@ -53,14 +66,18 @@ export const listAllUsers = async ({ search, role, status, page, limit }) => {
 export const updateUserById = async (userId, data, adminId) => {
   const result = await adminRepo.updateUser(userId, data);
   
-  // Log action
-  await adminRepo.logActivity({
-    user_id: adminId,
-    action: 'USER_UPDATED',
-    entity_id: userId,
-    entity_type: 'user',
-    metadata: { updated_fields: Object.keys(data) }
-  });
+  // Log action (non-blocking)
+  try {
+    await adminRepo.logActivity({
+      user_id: adminId,
+      action: 'USER_UPDATED',
+      entity_id: userId,
+      entity_type: 'user',
+      metadata: { updated_fields: Object.keys(data) }
+    });
+  } catch (logError) {
+    console.warn('Failed to log admin activity:', logError.message);
+  }
   
   return result;
 };
@@ -68,12 +85,35 @@ export const updateUserById = async (userId, data, adminId) => {
 export const deleteUserById = async (userId, adminId) => {
   await adminRepo.deleteUser(userId);
   
-  // Log action
-  await adminRepo.logActivity({
-    user_id: adminId,
-    action: 'USER_DELETED',
-    entity_id: userId,
-    entity_type: 'user',
-    metadata: {}
-  });
+  // Log action (non-blocking)
+  try {
+    await adminRepo.logActivity({
+      user_id: adminId,
+      action: 'USER_DELETED',
+      entity_id: userId,
+      entity_type: 'user',
+      metadata: {}
+    });
+  } catch (logError) {
+    console.warn('Failed to log admin activity:', logError.message);
+  }
+};
+
+export const createNewUser = async (data, adminId) => {
+  const result = await adminRepo.createUser(data);
+  
+  // Log action (non-blocking)
+  try {
+    await adminRepo.logActivity({
+      user_id: adminId,
+      action: 'USER_CREATED',
+      entity_id: result.id,
+      entity_type: 'user',
+      metadata: { role: data.role }
+    });
+  } catch (logError) {
+    console.warn('Failed to log admin activity:', logError.message);
+  }
+  
+  return result;
 };

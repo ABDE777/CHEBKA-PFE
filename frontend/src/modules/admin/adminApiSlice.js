@@ -30,6 +30,16 @@ export const adminApiSlice = apiSlice.injectEndpoints({
       invalidatesTags: ['AdminUser', 'AdminStats'],
     }),
 
+    // POST /api/v1/admin/users — Create user
+    createUser: builder.mutation({
+      query: (body) => ({
+        url: '/admin/users',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['AdminUser', 'AdminStats'],
+    }),
+
     // GET /api/v1/admin/stats — Platform statistics
     getAdminStats: builder.query({
       query: () => '/admin/stats',
@@ -81,6 +91,7 @@ export const {
   useGetAllUsersQuery,
   useUpdateUserMutation,
   useDeleteUserMutation,
+  useCreateUserMutation,
   useGetVerificationRequestsQuery,
   useUpdateVerificationStatusMutation,
   useGetReportsQuery,

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getStats, listVerificationRequests, verifyCompany, listUsers, updateUser, deleteUser } from './admin.controller.js';
+import { getStats, listVerificationRequests, verifyCompany, listUsers, updateUser, deleteUser, createUser } from './admin.controller.js';
 import { listReports, updateReport } from './report.controller.js';
 import { authenticate } from '../../middlewares/authenticate.js';
 import requireRole from '../../middlewares/requireRole.js';
@@ -187,5 +187,29 @@ router.patch('/users/:id', updateUser);
  *         description: User deleted
  */
 router.delete('/users/:id', deleteUser);
+
+/**
+ * @swagger
+ * /api/v1/admin/users:
+ *   post:
+ *     summary: Create a new user
+ *     tags: [Admin]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               username: { type: string }
+ *               email: { type: string }
+ *               role: { type: string }
+ *     responses:
+ *       201:
+ *         description: User created
+ */
+router.post('/users', createUser);
 
 export default router;
