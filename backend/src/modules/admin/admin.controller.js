@@ -30,3 +30,41 @@ export const verifyCompany = async (req, res) => {
     res.status(400).json({ message: error.message });
   }
 };
+
+export const listUsers = async (req, res) => {
+  try {
+    const { search, role, status, page = 1, limit = 10 } = req.query;
+    const result = await adminService.listAllUsers({
+      search,
+      role,
+      status,
+      page: parseInt(page),
+      limit: parseInt(limit)
+    });
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const updateUser = async (req, res) => {
+  const { id } = req.params;
+  try {
+    const user = await syncUserWithDb(req.user);
+    const result = await adminService.updateUserById(id, req.body, user.id);
+    res.json(result);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+};
+
+export const deleteUser = async (req, res) => {
+  const { id } = req.params;
+  try {
+    const user = await syncUserWithDb(req.user);
+    await adminService.deleteUserById(id, user.id);
+    res.json({ message: 'User deleted successfully' });
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+};

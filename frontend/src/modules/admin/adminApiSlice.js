@@ -2,6 +2,34 @@ import { apiSlice } from '../../store/apiSlice';
 
 export const adminApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
+    // GET /api/v1/admin/users — List all users with filtering
+    getAllUsers: builder.query({
+      query: (params = {}) => ({
+        url: '/admin/users',
+        params,
+      }),
+      providesTags: ['AdminUser'],
+    }),
+
+    // PATCH /api/v1/admin/users/:id — Update user (role, status, etc.)
+    updateUser: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/admin/users/${id}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['AdminUser', 'AdminStats'],
+    }),
+
+    // DELETE /api/v1/admin/users/:id — Delete user
+    deleteUser: builder.mutation({
+      query: (id) => ({
+        url: `/admin/users/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['AdminUser', 'AdminStats'],
+    }),
+
     // GET /api/v1/admin/stats — Platform statistics
     getAdminStats: builder.query({
       query: () => '/admin/stats',
@@ -50,6 +78,9 @@ export const adminApiSlice = apiSlice.injectEndpoints({
 
 export const {
   useGetAdminStatsQuery,
+  useGetAllUsersQuery,
+  useUpdateUserMutation,
+  useDeleteUserMutation,
   useGetVerificationRequestsQuery,
   useUpdateVerificationStatusMutation,
   useGetReportsQuery,

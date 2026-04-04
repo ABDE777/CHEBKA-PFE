@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getStats, listVerificationRequests, verifyCompany } from './admin.controller.js';
+import { getStats, listVerificationRequests, verifyCompany, listUsers, updateUser, deleteUser } from './admin.controller.js';
 import { listReports, updateReport } from './report.controller.js';
 import { authenticate } from '../../middlewares/authenticate.js';
 import requireRole from '../../middlewares/requireRole.js';
@@ -110,5 +110,82 @@ router.get('/reports', listReports);
  *         description: Report status updated
  */
 router.patch('/reports/:id', updateReport);
+
+/**
+ * @swagger
+ * /api/v1/admin/users:
+ *   get:
+ *     summary: List all users with filtering and pagination
+ *     tags: [Admin]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - name: search
+ *         in: query
+ *         description: Search by name or email
+ *       - name: role
+ *         in: query
+ *         description: Filter by role
+ *       - name: status
+ *         in: query
+ *         description: Filter by status
+ *       - name: page
+ *         in: query
+ *         schema: { type: integer, default: 1 }
+ *       - name: limit
+ *         in: query
+ *         schema: { type: integer, default: 10 }
+ *     responses:
+ *       200:
+ *         description: List of users with pagination
+ */
+router.get('/users', listUsers);
+
+/**
+ * @swagger
+ * /api/v1/admin/users/{id}:
+ *   patch:
+ *     summary: Update user (role, status, etc.)
+ *     tags: [Admin]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               first_name: { type: string }
+ *               last_name: { type: string }
+ *               email: { type: string }
+ *               role: { type: string }
+ *               status: { type: string }
+ *     responses:
+ *       200:
+ *         description: User updated
+ */
+router.patch('/users/:id', updateUser);
+
+/**
+ * @swagger
+ * /api/v1/admin/users/{id}:
+ *   delete:
+ *     summary: Delete a user
+ *     tags: [Admin]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *     responses:
+ *       200:
+ *         description: User deleted
+ */
+router.delete('/users/:id', deleteUser);
 
 export default router;

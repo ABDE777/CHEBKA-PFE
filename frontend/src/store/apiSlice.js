@@ -29,6 +29,6 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
 export const apiSlice = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
-  tagTypes: ['User', 'Project', 'Job', 'Event', 'Profile', 'Like'], // For Cache invalidation
+  tagTypes: ['User', 'Project', 'Job', 'Event', 'Profile', 'Like', 'AdminUser', 'AdminStats'], // For Cache invalidation
   endpoints: () => ({}), // Endpoints will be injected from specific modules (e.g., jobSlice.js)
 });

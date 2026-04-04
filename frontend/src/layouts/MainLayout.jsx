@@ -9,7 +9,9 @@ const MainLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const { hasRole, username } = useKeycloakAuth();
 
-  const menuItems = [
+  const isAdmin = hasRole(['admin']);
+
+  const regularMenuItems = [
     { name: 'Feed', icon: <FiHome />, path: '/dashboard/feed' },
     { name: 'Projects', icon: <FiBriefcase />, path: '/dashboard/projects' },
     { name: 'Jobs', icon: <FiUsers />, path: '/dashboard/jobs' },
@@ -20,8 +22,14 @@ const MainLayout = () => {
     { name: 'Companies', icon: <FiGlobe />, path: '/dashboard/companies' },
     { name: 'Documents', icon: <FiFileText />, path: '/dashboard/documents' },
     { name: 'Profile', icon: <FiUser />, path: '/dashboard/profile' },
-    ...(hasRole(['admin']) ? [{ name: 'Admin', icon: <FiShield />, path: '/dashboard/admin' }] : []),
   ];
+
+  const adminMenuItems = [
+    { name: 'Analytics', icon: <FiShield />, path: '/dashboard/admin' },
+    { name: 'User Management', icon: <FiUsers />, path: '/dashboard/admin/users' },
+  ];
+
+  const menuItems = isAdmin ? adminMenuItems : regularMenuItems;
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden font-sans">

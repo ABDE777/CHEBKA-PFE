@@ -1,13 +1,13 @@
 import React from 'react';
 import { useGetAdminStatsQuery } from './adminApiSlice';
-import { 
-  FiUsers, FiBriefcase, FiFileText, FiCheckCircle, FiClock, 
-  FiAlertTriangle, FiTrendingUp, FiShield, FiActivity 
+import {
+  FiUsers, FiTrendingUp, FiActivity, FiUserPlus, FiUserCheck, FiShield,
+  FiAlertTriangle
 } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 
 const StatCard = ({ title, value, icon, color, trend, href }) => (
-  <Link 
+  <Link
     to={href}
     className={`bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition-all group`}
   >
@@ -16,9 +16,8 @@ const StatCard = ({ title, value, icon, color, trend, href }) => (
         {icon}
       </div>
       {trend && (
-        <span className={`text-xs font-semibold px-2 py-1 rounded-full ${
-          trend > 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'
-        }`}>
+        <span className={`text-xs font-semibold px-2 py-1 rounded-full ${trend > 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'
+          }`}>
           {trend > 0 ? '+' : ''}{trend}%
         </span>
       )}
@@ -55,7 +54,7 @@ const AdminDashboardPage = () => {
           <FiAlertTriangle size={32} />
         </div>
         <p className="text-slate-700 font-semibold text-lg">Failed to load admin statistics</p>
-        <button 
+        <button
           onClick={refetch}
           className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition"
         >
@@ -66,61 +65,35 @@ const AdminDashboardPage = () => {
   }
 
   const statCards = [
-    { 
-      title: 'Total Users', 
-      value: stats?.totalUsers, 
+    {
+      title: 'Total Users',
+      value: stats?.totalUsers,
       icon: <FiUsers size={24} className="text-blue-600" />,
       color: 'bg-blue-50',
+      trend: stats?.usersGrowth,
       href: '/dashboard/admin/users'
     },
-    { 
-      title: 'Active Projects', 
-      value: stats?.activeProjects, 
-      icon: <FiBriefcase size={24} className="text-emerald-600" />,
+    {
+      title: 'Active Users',
+      value: stats?.activeUsers,
+      icon: <FiUserCheck size={24} className="text-emerald-600" />,
       color: 'bg-emerald-50',
-      href: '/dashboard/admin/projects'
+      href: '/dashboard/admin/users?status=active'
     },
-    { 
-      title: 'Published Jobs', 
-      value: stats?.publishedJobs, 
-      icon: <FiFileText size={24} className="text-purple-600" />,
+    {
+      title: 'New Users (30d)',
+      value: stats?.newUsers,
+      icon: <FiUserPlus size={24} className="text-purple-600" />,
       color: 'bg-purple-50',
-      href: '/dashboard/admin/jobs'
+      trend: stats?.newUsersGrowth,
+      href: '/dashboard/admin/users'
     },
-    { 
-      title: 'Total Events', 
-      value: stats?.totalEvents, 
+    {
+      title: 'User Retention',
+      value: stats?.retentionRate ? `${stats.retentionRate}%` : 'N/A',
       icon: <FiActivity size={24} className="text-orange-600" />,
       color: 'bg-orange-50',
-      href: '/dashboard/admin/events'
-    },
-    { 
-      title: 'Pending Verifications', 
-      value: stats?.pendingVerifications, 
-      icon: <FiClock size={24} className="text-amber-600" />,
-      color: 'bg-amber-50',
-      href: '/dashboard/admin/verifications'
-    },
-    { 
-      title: 'Verified Companies', 
-      value: stats?.verifiedCompanies, 
-      icon: <FiCheckCircle size={24} className="text-green-600" />,
-      color: 'bg-green-50',
-      href: '/dashboard/admin/companies'
-    },
-    { 
-      title: 'Pending Reports', 
-      value: stats?.pendingReports, 
-      icon: <FiAlertTriangle size={24} className="text-red-600" />,
-      color: 'bg-red-50',
-      href: '/dashboard/admin/reports'
-    },
-    { 
-      title: 'Documents Processed', 
-      value: stats?.documentsProcessed, 
-      icon: <FiShield size={24} className="text-indigo-600" />,
-      color: 'bg-indigo-50',
-      href: '/dashboard/admin/documents'
+      href: '/dashboard/admin/users'
     },
   ];
 
@@ -139,7 +112,7 @@ const AdminDashboardPage = () => {
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs text-slate-400">Last updated: {new Date().toLocaleString()}</span>
-          <button 
+          <button
             onClick={refetch}
             className="p-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 transition"
           >
@@ -158,34 +131,8 @@ const AdminDashboardPage = () => {
       {/* Quick Actions */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
         <h2 className="text-lg font-semibold text-slate-900 mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Link 
-            to="/dashboard/admin/verifications"
-            className="flex items-center gap-4 p-4 rounded-xl bg-amber-50 hover:bg-amber-100 transition group"
-          >
-            <div className="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center text-amber-600 group-hover:scale-110 transition">
-              <FiClock size={20} />
-            </div>
-            <div>
-              <p className="font-semibold text-slate-900">Review Verifications</p>
-              <p className="text-sm text-slate-500">{stats?.pendingVerifications || 0} pending</p>
-            </div>
-          </Link>
-
-          <Link 
-            to="/dashboard/admin/reports"
-            className="flex items-center gap-4 p-4 rounded-xl bg-red-50 hover:bg-red-100 transition group"
-          >
-            <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center text-red-600 group-hover:scale-110 transition">
-              <FiAlertTriangle size={20} />
-            </div>
-            <div>
-              <p className="font-semibold text-slate-900">Handle Reports</p>
-              <p className="text-sm text-slate-500">{stats?.pendingReports || 0} pending</p>
-            </div>
-          </Link>
-
-          <Link 
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Link
             to="/dashboard/admin/users"
             className="flex items-center gap-4 p-4 rounded-xl bg-blue-50 hover:bg-blue-100 transition group"
           >
@@ -194,7 +141,20 @@ const AdminDashboardPage = () => {
             </div>
             <div>
               <p className="font-semibold text-slate-900">Manage Users</p>
-              <p className="text-sm text-slate-500">{stats?.totalUsers || 0} total</p>
+              <p className="text-sm text-slate-500">{stats?.totalUsers || 0} total users</p>
+            </div>
+          </Link>
+
+          <Link
+            to="/dashboard/admin/users?role=student"
+            className="flex items-center gap-4 p-4 rounded-xl bg-purple-50 hover:bg-purple-100 transition group"
+          >
+            <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center text-purple-600 group-hover:scale-110 transition">
+              <FiTrendingUp size={20} />
+            </div>
+            <div>
+              <p className="font-semibold text-slate-900">View Students</p>
+              <p className="text-sm text-slate-500">{stats?.studentCount || 0} students</p>
             </div>
           </Link>
         </div>

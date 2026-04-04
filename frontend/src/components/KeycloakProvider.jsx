@@ -86,7 +86,7 @@ const KeycloakProvider = ({ children }) => {
   }
 
   return (
-    <KeycloakAuthContext.Provider value={{ ...authState, hasRole: checkRole }}>
+    <KeycloakAuthContext.Provider value={{ ...authState, isInitialized, hasRole: checkRole }}>
       {children}
     </KeycloakAuthContext.Provider>
   );

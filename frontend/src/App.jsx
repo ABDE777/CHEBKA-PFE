@@ -10,6 +10,7 @@ import ProjectsPage from './modules/projects/ProjectsPage';
 import DocumentsPage from './modules/documents/DocumentsPage';
 import LandingPage from './pages/LandingPage';
 import AdminDashboardPage from './modules/admin/AdminDashboardPage';
+import AdminUsersPage from './modules/admin/AdminUsersPage';
 import VerificationsPage from './modules/admin/VerificationsPage';
 import ReportsPage from './modules/admin/ReportsPage';
 import EventsPage from './modules/events/EventsPage';
@@ -35,44 +36,37 @@ function App() {
           <Route path="/chat" element={<ChatPage />} />
         </Route>
 
-        {/* Secure Application Zone */}
-        <Route element={<ProtectedRoute />}>
+        {/* Regular User Routes - Non-admin users only */}
+        <Route element={<ProtectedRoute allowedRoles={['student', 'teacher', 'company_rep']} redirectTo="/dashboard/admin" />}>
           <Route path="/dashboard" element={<MainLayout />}>
 
-            {/* Redirect /dashboard strictly to /dashboard/feed */}
+            {/* Redirect /dashboard strictly to /dashboard/feed for regular users */}
             <Route index element={<Navigate to="/dashboard/feed" replace />} />
 
             <Route path="feed" element={<FeedPage />} />
-
             <Route path="projects" element={<ProjectsPage />} />
-
             <Route path="jobs" element={<JobsPage />} />
-
             <Route path="documents" element={<DocumentsPage />} />
-
             <Route path="profile" element={<ProfilePage />} />
-
             <Route path="events" element={<EventsPage />} />
-
             <Route path="chat" element={<ChatPage />} />
-
             <Route path="recommendations" element={<RecommendationsPage />} />
-
             <Route path="cv-builder" element={<CVBuilderPage />} />
-
             <Route path="ai-assistant" element={<AIAssistantPage />} />
-
             <Route path="search" element={<SearchPage />} />
-
             <Route path="premium" element={<PremiumPage />} />
-
             <Route path="companies" element={<CompaniesPage />} />
+          </Route>
+        </Route>
 
-            {/* Admin Routes */}
+        {/* Admin Routes - Admin users only */}
+        <Route element={<ProtectedRoute allowedRoles={['admin']} redirectTo="/dashboard" />}>
+          <Route path="/dashboard" element={<MainLayout />}>
+            <Route index element={<Navigate to="/dashboard/admin" replace />} />
             <Route path="admin" element={<AdminDashboardPage />} />
+            <Route path="admin/users" element={<AdminUsersPage />} />
             <Route path="admin/verifications" element={<VerificationsPage />} />
             <Route path="admin/reports" element={<ReportsPage />} />
-
           </Route>
         </Route>
 

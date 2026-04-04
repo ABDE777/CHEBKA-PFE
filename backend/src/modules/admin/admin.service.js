@@ -45,3 +45,35 @@ export const logAdminAction = async (adminId, action, entityId, entityType, meta
     metadata
   });
 };
+
+export const listAllUsers = async ({ search, role, status, page, limit }) => {
+  return await adminRepo.getUsers({ search, role, status, page, limit });
+};
+
+export const updateUserById = async (userId, data, adminId) => {
+  const result = await adminRepo.updateUser(userId, data);
+  
+  // Log action
+  await adminRepo.logActivity({
+    user_id: adminId,
+    action: 'USER_UPDATED',
+    entity_id: userId,
+    entity_type: 'user',
+    metadata: { updated_fields: Object.keys(data) }
+  });
+  
+  return result;
+};
+
+export const deleteUserById = async (userId, adminId) => {
+  await adminRepo.deleteUser(userId);
+  
+  // Log action
+  await adminRepo.logActivity({
+    user_id: adminId,
+    action: 'USER_DELETED',
+    entity_id: userId,
+    entity_type: 'user',
+    metadata: {}
+  });
+};
