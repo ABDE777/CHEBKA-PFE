@@ -2,9 +2,12 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import rateLimit from 'express-rate-limit';
 import mainRoute from './routes/index.js';
 import swaggerUi from 'swagger-ui-express';
 import { swaggerSpec } from './config/swagger.js';
+import errorHandler from './middlewares/error.middleware.js';
+import prisma from './database/prisma.js';
 
 const app = express();
 
@@ -18,6 +21,26 @@ app.use(morgan('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Rate Limiting (Brute force protection)
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // Limit each IP to 100 requests per windowMs
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: 'Too many requests from this IP, please try again later.'
+});
+app.use('/api', limiter);
+
+// Health Check Endpoint
+app.get('/health', async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ status: 'OK', database: 'connected', timestamp: new Date() });
+  } catch (error) {
+    res.status(503).json({ status: 'ERROR', database: 'disconnected' });
+  }
+});
+
 // Swagger Documentation Route
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
@@ -30,18 +53,12 @@ app.get('/', (req, res) => {
   res.json({
     message: 'Welcome to Chebka-PFE API',
     version: '1.0.0',
-    endpoints: [
-      '/api/v1/users',
-      '/api/v1/academic',
-      '/api/v1/projects',
-      '/api/v1/interactions',
-      '/api/v1/feed',
-      '/api/v1/chat',
-      '/api/v1/notifications',
-      '/api/v1/jobs',
-      '/api/v1/recommendations',
-    ],
+    documentation: '/api-docs',
+    health: '/health'
   });
 });
+
+// Error handling middleware (MUST be last)
+app.use(errorHandler);
 
 export default app;

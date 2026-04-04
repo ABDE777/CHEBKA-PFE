@@ -277,19 +277,81 @@ backend/src/modules/
 
 ---
 
-## 🔜 Phase 7 — Administration & Analytics
+## ✅ Phase 7 — Administration & Analytics
 
 **Objectif** : Donner aux administrateurs les outils pour gérer la plateforme.
 
-### À implémenter
+### Ce qui a été fait
 
-- Dashboard admin : statistiques globales (utilisateurs, projets, offres)
-- Modération : gérer les contenu signalés
-- Vérification des entreprises (`company_verification_requests`)
-- Gestion des abonnements (`subscription_tier`)
-- Logs d'activité
+#### Dashboard Admin (`/api/v1/admin/stats`)
+- **Statistiques Globales** : Résumé en temps réel (utilisateurs, projets, offres, entreprises, événements).
+- **Répartition des rôles** : Vue d'ensemble de la démographie utilisateur.
+
+#### Modération & Signalements (`/api/v1/reports` & `/api/v1/admin/reports`)
+- **Reporting** : Les utilisateurs peuvent signaler du contenu inapproprié.
+- **Workflow Admin** : Liste des signalements et actions de modération (Résolu, Rejeté).
+
+#### Validation des Entreprises (`/api/v1/admin/verifications`)
+- Gestion des demandes de vérification (`company_verification_requests`).
+- Approbation/Rejet avec notes de révision.
+
+#### Logs & Audit
+- **Activity Logs** : Journalisation persistante des actions administratives critiques.
+
+### Fichiers Clés
+```
+backend/src/modules/admin/
+├── admin.repository.js
+├── admin.service.js   ← Logique des stats et verifications
+├── admin.controller.js
+├── admin.routes.js
+├── report.repository.js
+├── report.service.js
+├── report.controller.js
+└── report.routes.js
+```
 
 ---
+
+## 🔜 Phase 8 — Intelligence Artificielle Avancée (OCR & CV Builder)
+
+**Objectif** : Transformer les documents bruts en données structurées exploitables.
+
+### À implémenter
+- **OCR (Optical Character Recognition)** : Extraction automatique des compétences depuis les CV PDF (via LangChain / OpenAI / Tesseract).
+- **CV Builder** : Génération de CV au format PDF à partir du profil utilisateur.
+- **Matching Vectoriel** : Migration du fallback SQL vers une recherche sémantique pure avec `pgvector`.
+
+---
+
+## ✅ Phase 9 — Polissage, Sécurité & Déploiement
+
+**Objectif** : Mise en production et finitions techniques.
+
+### Ce qui a été fait
+
+#### Sécurité Globale
+- **Rate Limiting** : Protection contre les attaques par force brute (100 req / 15 min).
+- **Helmet & CORS** : En-têtes de sécurité renforcés et politique d'origine restreinte.
+
+#### Robustesse & Monitoring
+- **Global Error Handler** : Interception centralisée de toutes les exceptions pour des réponses JSON propres.
+- **Health Check** (`GET /health`) : Endpoint de surveillance de l'état du serveur et de la base de données.
+
+#### Déploiement (Docker)
+- **Dockerfile Multi-stage** : Image de production optimisée et légère.
+- **.dockerignore** : Exclusion des fichiers inutiles du build.
+
+### Fichiers Clés
+```
+backend/
+├── Dockerfile
+├── .dockerignore
+└── src/
+    └── middlewares/
+        └── error.middleware.js
+```
+
 
 ## 📊 Résumé Technique par Phase
 
