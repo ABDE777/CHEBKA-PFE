@@ -1,5 +1,13 @@
-// Auto-generated repository stub
-export const create = async (data) => { throw new Error('Not implemented'); };
-export const findById = async (id) => { throw new Error('Not implemented'); };
-export const update = async (id, data) => { throw new Error('Not implemented'); };
-export const remove = async (id) => { throw new Error('Not implemented'); };
+import prisma from '../../database/prisma.js';
+
+export const findByUserAndCompanyId = async (userId, companyId) => {
+  return await prisma.company_members.findUnique({
+    where: {
+      company_id_user_id: {
+        company_id: companyId,
+        user_id: userId,
+      },
+    },
+    include: { companies: true },
+  });
+};
