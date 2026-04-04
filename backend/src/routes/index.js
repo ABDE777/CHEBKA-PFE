@@ -10,6 +10,8 @@ import jobRoutes from '../modules/jobs/job.routes.js';
 import recommendationRoutes from '../modules/recommendations/recommendation.routes.js';
 import eventsRoutes from '../modules/events/events.routes.js';
 import documentsRoutes from '../modules/documents/documents.routes.js';
+import adminRoutes from '../modules/admin/admin.routes.js';
+import reportRoutes from '../modules/admin/report.routes.js';
 
 const router = Router()
 
@@ -24,5 +26,7 @@ router.use('/v1/jobs', jobRoutes);
 router.use('/v1/recommendations', recommendationRoutes);
 router.use('/v1/events', eventsRoutes);
 router.use('/v1/documents', documentsRoutes);
+router.use('/v1/admin', adminRoutes);
+router.use('/v1/reports', reportRoutes);
 
 export default router;
