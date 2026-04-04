@@ -1,0 +1,64 @@
+openapi: 3.0.3
+info:
+  title: Chebka PFE Backend API
+  description: API documentation for the Chebka PFE Platform - AI-powered academic and career matching.
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local Development Server
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+paths:
+  /auth/login:
+    post:
+      summary: Login via Keycloak
+      tags: [Auth]
+      responses:
+        200:
+          description: Successful login
+          
+  /profiles/me:
+    get:
+      summary: Get current user profile
+      tags: [Profile]
+      security:
+        - BearerAuth: []
+      responses:
+        200:
+          description: Profile data
+          
+  /projects:
+    get:
+      summary: List all projects
+      tags: [Projects]
+      responses:
+        200:
+          description: Array of projects
+    post:
+      summary: Create as Premium
+      tags: [Projects]
+      security:
+        - BearerAuth: []
+      responses:
+        201:
+          description: Project created
+          
+  /search:
+    get:
+      summary: Global semantic search
+      tags: [Search]
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: Search results

@@ -12,6 +12,10 @@
 | 🔜 | À implémenter |
 | 🔧 | Modules & fichiers créés (stubs vides) |
 
+| Phase 10 | Semantic Engine & RAG assistant | 2026-04-04 | [DONE] |
+| Phase 11 | Final Code Consolidation (Filling Gaps) | 2026-04-04 | [DONE] |
+| Phase 12 | Frontend Integration & Final Prep | - | [PLANNED] |
+
 ---
 
 ## ✅ Phase 1 — Infrastructure & Authentification
