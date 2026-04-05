@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getStats, listVerificationRequests, verifyCompany, listUsers, updateUser, deleteUser, createUser } from './admin.controller.js';
+import { getStats, listVerificationRequests, verifyCompany, listUsers, updateUser, deleteUser, createUser, getAnalytics } from './admin.controller.js';
 import { listReports, updateReport } from './report.controller.js';
 import { authenticate } from '../../middlewares/authenticate.js';
 import requireRole from '../../middlewares/requireRole.js';
@@ -211,5 +211,19 @@ router.delete('/users/:id', deleteUser);
  *         description: User created
  */
 router.post('/users', createUser);
+
+/**
+ * @swagger
+ * /api/v1/admin/analytics:
+ *   get:
+ *     summary: Get comprehensive platform analytics with charts data
+ *     tags: [Admin]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Analytics data for charts
+ */
+router.get('/analytics', getAnalytics);
 
 export default router;

@@ -78,3 +78,12 @@ export const createUser = async (req, res) => {
     res.status(400).json({ message: error.message });
   }
 };
+
+export const getAnalytics = async (req, res) => {
+  try {
+    const analytics = await adminService.getAnalytics();
+    res.json(analytics);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};

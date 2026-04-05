@@ -117,3 +117,36 @@ export const createNewUser = async (data, adminId) => {
   
   return result;
 };
+
+export const getAnalytics = async () => {
+  const [
+    userGrowth,
+    projectStats,
+    jobStats,
+    companyStats,
+    eventStats,
+    engagementStats,
+    topSkills,
+    platformActivity
+  ] = await Promise.all([
+    adminRepo.getUserGrowthOverTime(),
+    adminRepo.getProjectStats(),
+    adminRepo.getJobStats(),
+    adminRepo.getCompanyStats(),
+    adminRepo.getEventStats(),
+    adminRepo.getEngagementStats(),
+    adminRepo.getTopSkills(10),
+    adminRepo.getPlatformActivity()
+  ]);
+
+  return {
+    userGrowth,
+    projectStats,
+    jobStats,
+    companyStats,
+    eventStats,
+    engagementStats,
+    topSkills,
+    platformActivity
+  };
+};

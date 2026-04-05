@@ -25,7 +25,8 @@ const MainLayout = () => {
   ];
 
   const adminMenuItems = [
-    { name: 'Analytics', icon: <FiShield />, path: '/dashboard/admin' },
+    { name: 'Overview', icon: <FiShield />, path: '/dashboard/admin' },
+    { name: 'Analytics', icon: <FiHome />, path: '/dashboard/admin/analytics' },
     { name: 'User Management', icon: <FiUsers />, path: '/dashboard/admin/users' },
   ];
 

@@ -194,3 +194,181 @@ export const createUser = async (data) => {
     }
   });
 };
+
+/**
+ * Get user growth over time (last 12 months)
+ */
+export const getUserGrowthOverTime = async () => {
+  const twelveMonthsAgo = new Date();
+  twelveMonthsAgo.setMonth(twelveMonthsAgo.getMonth() - 12);
+  
+  const users = await prisma.users.findMany({
+    where: { created_at: { gte: twelveMonthsAgo } },
+    select: { created_at: true },
+    orderBy: { created_at: 'asc' }
+  });
+  
+  // Group by month
+  const grouped = {};
+  users.forEach(user => {
+    const month = user.created_at.toISOString().slice(0, 7); // YYYY-MM
+    grouped[month] = (grouped[month] || 0) + 1;
+  });
+  
+  return Object.entries(grouped).map(([month, count]) => ({
+    month,
+    count,
+    label: new Date(month + '-01').toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+  }));
+};
+
+/**
+ * Get project statistics
+ */
+export const getProjectStats = async () => {
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  
+  const [total, active, completed, recent] = await Promise.all([
+    prisma.projects.count(),
+    prisma.projects.count({ where: { status: { not: 'completed' } } }),
+    prisma.projects.count({ where: { status: 'completed' } }),
+    prisma.projects.count({ where: { created_at: { gte: thirtyDaysAgo } } })
+  ]);
+  
+  return { total, active, completed, recent };
+};
+
+/**
+ * Get job statistics
+ */
+export const getJobStats = async () => {
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  
+  const [total, active, filled, recent] = await Promise.all([
+    prisma.job_offers.count(),
+    prisma.job_offers.count({ where: { status: 'published' } }),
+    prisma.job_offers.count({ where: { status: 'filled' } }),
+    prisma.job_offers.count({ where: { created_at: { gte: thirtyDaysAgo } } })
+  ]);
+  
+  return { total, active, filled, recent };
+};
+
+/**
+ * Get company statistics
+ */
+export const getCompanyStats = async () => {
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  
+  const [total, verified, pending, recent] = await Promise.all([
+    prisma.companies.count(),
+    prisma.companies.count({ where: { is_verified: true } }),
+    prisma.company_verification_requests.count({ where: { status: 'pending' } }),
+    prisma.companies.count({ where: { created_at: { gte: thirtyDaysAgo } } })
+  ]);
+  
+  return { total, verified, pending, recent };
+};
+
+/**
+ * Get event statistics
+ */
+export const getEventStats = async () => {
+  const now = new Date();
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  
+  const [total, upcoming, past, recent] = await Promise.all([
+    prisma.events.count(),
+    prisma.events.count({ where: { start_date: { gt: now } } }),
+    prisma.events.count({ where: { end_date: { lt: now } } }),
+    prisma.events.count({ where: { created_at: { gte: thirtyDaysAgo } } })
+  ]);
+  
+  return { total, upcoming, past, recent };
+};
+
+/**
+ * Get user engagement metrics
+ */
+export const getEngagementStats = async () => {
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  
+  const [projectLikes, projectComments, jobApplications, eventRegistrations] = await Promise.all([
+    prisma.project_likes.count({ where: { created_at: { gte: thirtyDaysAgo } } }),
+    prisma.project_comments.count({ where: { created_at: { gte: thirtyDaysAgo } } }),
+    prisma.job_applications.count({ where: { applied_at: { gte: thirtyDaysAgo } } }),
+    prisma.event_registrations.count({ where: { registered_at: { gte: thirtyDaysAgo } } })
+  ]);
+  
+  return {
+    projectLikes,
+    projectComments,
+    jobApplications,
+    eventRegistrations
+  };
+};
+
+/**
+ * Get top skills in demand
+ */
+export const getTopSkills = async (limit = 10) => {
+  const skills = await prisma.user_skills.groupBy({
+    by: ['skill_id'],
+    _count: { user_id: true },
+    orderBy: { _count: { user_id: 'desc' } },
+    take: limit
+  });
+  
+  // Get skill names
+  const skillIds = skills.map(s => s.skill_id);
+  const skillNames = await prisma.skills.findMany({
+    where: { id: { in: skillIds } },
+    select: { id: true, name: true }
+  });
+  
+  const nameMap = {};
+  skillNames.forEach(s => nameMap[s.id] = s.name);
+  
+  return skills.map(s => ({
+    name: nameMap[s.skill_id] || 'Unknown',
+    count: s._count.user_id
+  }));
+};
+
+/**
+ * Get platform activity summary
+ */
+export const getPlatformActivity = async () => {
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  
+  const dailyStats = await Promise.all(
+    Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(sevenDaysAgo);
+      date.setDate(date.getDate() + i);
+      const nextDate = new Date(date);
+      nextDate.setDate(nextDate.getDate() + 1);
+      
+      return Promise.all([
+        prisma.users.count({ where: { created_at: { gte: date, lt: nextDate } } }),
+        prisma.projects.count({ where: { created_at: { gte: date, lt: nextDate } } }),
+        prisma.job_offers.count({ where: { created_at: { gte: date, lt: nextDate } } }),
+        prisma.job_applications.count({ where: { applied_at: { gte: date, lt: nextDate } } })
+      ]).then(([users, projects, jobs, applications]) => ({
+        date: date.toISOString().slice(0, 10),
+        label: date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+        users,
+        projects,
+        jobs,
+        applications
+      }));
+    })
+  );
+  
+  return dailyStats;
+};

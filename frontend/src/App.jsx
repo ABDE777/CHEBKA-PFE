@@ -11,6 +11,7 @@ import DocumentsPage from './modules/documents/DocumentsPage';
 import LandingPage from './pages/LandingPage';
 import AdminDashboardPage from './modules/admin/AdminDashboardPage';
 import AdminUsersPage from './modules/admin/AdminUsersPage';
+import AdminAnalyticsPage from './modules/admin/AdminAnalyticsPage';
 import VerificationsPage from './modules/admin/VerificationsPage';
 import ReportsPage from './modules/admin/ReportsPage';
 import EventsPage from './modules/events/EventsPage';
@@ -64,6 +65,7 @@ function App() {
           <Route path="/dashboard" element={<MainLayout />}>
             <Route index element={<Navigate to="/dashboard/admin" replace />} />
             <Route path="admin" element={<AdminDashboardPage />} />
+            <Route path="admin/analytics" element={<AdminAnalyticsPage />} />
             <Route path="admin/users" element={<AdminUsersPage />} />
             <Route path="admin/verifications" element={<VerificationsPage />} />
             <Route path="admin/reports" element={<ReportsPage />} />

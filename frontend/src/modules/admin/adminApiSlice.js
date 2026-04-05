@@ -83,11 +83,18 @@ export const adminApiSlice = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ['Report', 'AdminStats'],
     }),
+
+    // GET /api/v1/admin/analytics — Comprehensive platform analytics with charts
+    getAdminAnalytics: builder.query({
+      query: () => '/admin/analytics',
+      providesTags: ['AdminStats'],
+    }),
   }),
 });
 
 export const {
   useGetAdminStatsQuery,
+  useGetAdminAnalyticsQuery,
   useGetAllUsersQuery,
   useUpdateUserMutation,
   useDeleteUserMutation,
