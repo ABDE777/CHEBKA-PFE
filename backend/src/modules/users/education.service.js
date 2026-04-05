@@ -3,6 +3,16 @@ import { ApiError } from '../../utils/ApiError.js';
 import httpStatus from 'http-status';
 
 /**
+ * Get all education entries for a user
+ */
+export const getEducation = async (userId) => {
+  return await prisma.education.findMany({
+    where: { user_id: userId },
+    orderBy: { start_date: 'desc' }
+  });
+};
+
+/**
  * Adds educational entry
  */
 export const addEducation = async (userId, educationData) => {
@@ -29,7 +39,15 @@ export const updateEducation = async (educationId, userId, educationData) => {
 
   return await prisma.education.update({
     where: { id: educationId },
-    data: { ...educationData }
+    data: {
+      institution_name: educationData.institution_name,
+      degree: educationData.degree,
+      field_of_study: educationData.field_of_study,
+      start_date: educationData.start_date ? new Date(educationData.start_date) : edu.start_date,
+      end_date: educationData.end_date ? new Date(educationData.end_date) : edu.end_date,
+      grade: educationData.grade,
+      description: educationData.description
+    }
   });
 };
 

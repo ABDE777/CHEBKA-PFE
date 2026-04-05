@@ -9,6 +9,8 @@ import JobsPage from './modules/jobs/JobsPage';
 import ProjectsPage from './modules/projects/ProjectsPage';
 import DocumentsPage from './modules/documents/DocumentsPage';
 import LandingPage from './pages/LandingPage';
+import AboutPage from './pages/AboutPage';
+import UnauthorizedPage from './pages/UnauthorizedPage';
 import AdminDashboardPage from './modules/admin/AdminDashboardPage';
 import AdminUsersPage from './modules/admin/AdminUsersPage';
 import AdminAnalyticsPage from './modules/admin/AdminAnalyticsPage';
@@ -22,7 +24,6 @@ import AIAssistantPage from './modules/aiassistant/AIAssistantPage';
 import SearchPage from './modules/search/SearchPage';
 import PremiumPage from './modules/premium/PremiumPage';
 import CompaniesPage from './modules/companies/CompaniesPage';
-import AboutPage from './pages/AboutPage';
 
 function App() {
   return (
@@ -38,7 +39,7 @@ function App() {
         </Route>
 
         {/* Regular User Routes - Non-admin users only */}
-        <Route element={<ProtectedRoute allowedRoles={['student', 'teacher', 'company_rep']} redirectTo="/dashboard/admin" />}>
+        <Route element={<ProtectedRoute allowedRoles={['student', 'teacher', 'company_rep', 'user']} redirectTo="/unauthorized" />}>
           <Route path="/dashboard" element={<MainLayout />}>
 
             {/* Redirect /dashboard strictly to /dashboard/feed for regular users */}
@@ -73,6 +74,7 @@ function App() {
         </Route>
 
         {/* Global Fallback 404 */}
+        <Route path="/unauthorized" element={<UnauthorizedPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
 
       </Routes>

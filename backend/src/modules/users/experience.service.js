@@ -3,6 +3,16 @@ import { ApiError } from '../../utils/ApiError.js';
 import httpStatus from 'http-status';
 
 /**
+ * Get all experience entries for a user
+ */
+export const getExperience = async (userId) => {
+  return await prisma.experiences.findMany({
+    where: { user_id: userId },
+    orderBy: { start_date: 'desc' }
+  });
+};
+
+/**
  * Adds a new professional experience to user profile
  */
 export const addExperience = async (userId, experienceData) => {
@@ -30,7 +40,16 @@ export const updateExperience = async (experienceId, userId, experienceData) => 
 
   return await prisma.experiences.update({
     where: { id: experienceId },
-    data: { ...experienceData }
+    data: {
+      company_name: experienceData.company_name,
+      job_title: experienceData.job_title,
+      employment_type: experienceData.employment_type,
+      location: experienceData.location,
+      start_date: experienceData.start_date ? new Date(experienceData.start_date) : null,
+      end_date: experienceData.end_date ? new Date(experienceData.end_date) : null,
+      is_current: experienceData.is_current || false,
+      description: experienceData.description
+    }
   });
 };
 

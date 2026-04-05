@@ -1,7 +1,7 @@
 import prisma from '../../database/prisma.js';
 
 export const createProject = async (userId, projectData) => {
-  const { title, description, repoUrl, visibility, images } = projectData;
+  const { title, description, status, visibility, images } = projectData;
 
   return await prisma.projects.create({
     data: {
@@ -9,8 +9,7 @@ export const createProject = async (userId, projectData) => {
       title,
       description,
       visibility: visibility || 'public',
-      status: 'published',
-      // repoUrl would go here if added to schema, currently using description for it or adding it to profiles
+      status: status || 'draft',
       project_images: {
         create: images?.map(url => ({ url })) || []
       }

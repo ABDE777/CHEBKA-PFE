@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet, Link } from 'react-router-dom';
+import { Outlet, Link, Navigate } from 'react-router-dom';
 import { FiHexagon } from 'react-icons/fi';
 import { doLogin, doLogout, isLoggedIn, getUsername } from '../config/keycloak';
+import { useKeycloakAuth } from '../components/KeycloakProvider';
 
 const PublicLayout = () => {
   const [authenticated, setAuthenticated] = useState(false);
   const [username, setUsername] = useState('');
+  const { hasRole } = useKeycloakAuth();
 
   useEffect(() => {
     // Check auth status periodically
@@ -22,6 +24,9 @@ const PublicLayout = () => {
     return () => clearInterval(interval);
   }, []);
 
+  // Check if user is admin
+  const isAdmin = hasRole && hasRole(['admin']);
+
   const handleLogout = () => {
     doLogout();
   };
@@ -37,10 +42,19 @@ const PublicLayout = () => {
           <span className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600 tracking-tight">CHEBKA</span>
         </div>
         <div className="flex items-center gap-6">
-          <Link to="/" className="text-slate-600 hover:text-blue-600 font-medium transition">Home</Link>
-          <Link to="/companies" className="text-slate-600 hover:text-blue-600 font-medium transition">Companies</Link>
-          <Link to="/chat" className="text-slate-600 hover:text-blue-600 font-medium transition">Chat</Link>
-          <Link to="/about" className="text-slate-600 hover:text-blue-600 font-medium transition">About</Link>
+          {/* Only show public nav links for non-authenticated users */}
+          {!authenticated && (
+            <>
+              <Link to="/" className="text-slate-600 hover:text-blue-600 font-medium transition">Home</Link>
+              <Link to="/companies" className="text-slate-600 hover:text-blue-600 font-medium transition">Companies</Link>
+              <Link to="/chat" className="text-slate-600 hover:text-blue-600 font-medium transition">Chat</Link>
+              <Link to="/about" className="text-slate-600 hover:text-blue-600 font-medium transition">About</Link>
+            </>
+          )}
+          {/* Regular authenticated users see dashboard link */}
+          {authenticated && !isAdmin && (
+            <Link to="/dashboard" className="text-slate-600 hover:text-blue-600 font-medium transition">Dashboard</Link>
+          )}
         </div>
         <div className="flex items-center gap-4">
           {authenticated && (

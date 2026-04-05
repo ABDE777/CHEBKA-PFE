@@ -28,7 +28,7 @@ router.get('/', getProjects);
  * @swagger
  * /api/v1/projects:
  *   post:
- *     summary: Create a new project (Requires Premium Subscription)
+ *     summary: Create a new project
  *     tags: [Projects]
  *     security:
  *       - BearerAuth: []
@@ -40,7 +40,7 @@ router.get('/', getProjects);
  *       201:
  *         description: Project created successfully
  */
-router.post('/', authenticate, requireTier('premium'), createProject);
+router.post('/', authenticate, createProject);
 
 /**
  * @swagger

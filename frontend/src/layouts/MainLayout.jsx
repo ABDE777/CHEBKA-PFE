@@ -2,14 +2,19 @@ import React, { useState } from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
 import { doLogout } from '../config/keycloak';
 import { useKeycloakAuth } from '../components/KeycloakProvider';
-import { FiHome, FiBriefcase, FiUsers, FiFileText, FiHexagon, FiLogOut, FiMenu, FiUser, FiShield, FiCalendar, FiMessageSquare, FiZap, FiSearch, FiGlobe } from 'react-icons/fi';
+import { FiHome, FiBriefcase, FiUsers, FiFileText, FiHexagon, FiLogOut, FiMenu, FiUser, FiShield, FiCalendar, FiMessageSquare, FiZap, FiSearch, FiGlobe, FiBarChart2 } from 'react-icons/fi';
 import NotificationDropdown from '../modules/notifications/components/NotificationDropdown';
 
 const MainLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const { hasRole, username } = useKeycloakAuth();
+  const { hasRole, roles, username, isAuthenticated } = useKeycloakAuth();
 
-  const isAdmin = hasRole(['admin']);
+  // Check if user has admin role
+  const isAdmin = hasRole && hasRole(['admin']);
+
+  // Debug role info (remove in production)
+  console.log('MainLayout - User roles:', roles);
+  console.log('MainLayout - Is Admin:', isAdmin);
 
   const regularMenuItems = [
     { name: 'Feed', icon: <FiHome />, path: '/dashboard/feed' },
@@ -24,13 +29,15 @@ const MainLayout = () => {
     { name: 'Profile', icon: <FiUser />, path: '/dashboard/profile' },
   ];
 
+  // Admin-only menu items - NO access to regular user pages
   const adminMenuItems = [
     { name: 'Overview', icon: <FiShield />, path: '/dashboard/admin' },
-    { name: 'Analytics', icon: <FiHome />, path: '/dashboard/admin/analytics' },
+    { name: 'Analytics', icon: <FiBarChart2 />, path: '/dashboard/admin/analytics' },
     { name: 'User Management', icon: <FiUsers />, path: '/dashboard/admin/users' },
   ];
 
-  const menuItems = isAdmin ? adminMenuItems : regularMenuItems;
+  // Strict role-based menu selection
+  const menuItems = isAdmin === true ? adminMenuItems : regularMenuItems;
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden font-sans">
@@ -92,18 +99,25 @@ const MainLayout = () => {
             >
               <FiMenu size={24} />
             </button>
-            <h2 className="text-lg font-semibold text-slate-800">Dashboard</h2>
+            <h2 className={`text-lg font-semibold ${isAdmin ? 'text-red-600' : 'text-slate-800'}`}>
+              {isAdmin ? 'Admin Dashboard' : 'Dashboard'}
+            </h2>
+            {isAdmin && (
+              <span className="px-2 py-1 bg-red-100 text-red-700 text-xs font-bold rounded-full uppercase">
+                Admin
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-6">
-            <NotificationDropdown />
+            {!isAdmin && <NotificationDropdown />}
             <div className="flex items-center gap-3 pl-6 border-l border-slate-200">
-              <div className="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold uppercase ring-2 ring-white shadow-sm">
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold uppercase ring-2 ring-white shadow-sm ${isAdmin ? 'bg-red-100 text-red-700' : 'bg-indigo-100 text-indigo-700'}`}>
                 {username?.charAt(0) || 'U'}
               </div>
               <div className="hidden md:block">
                 <p className="text-sm font-semibold text-slate-800">{username || 'User'}</p>
-                <p className="text-xs text-slate-500">Premium User</p>
+                <p className="text-xs text-slate-500">{isAdmin ? 'Administrator' : 'Premium User'}</p>
               </div>
             </div>
           </div>
