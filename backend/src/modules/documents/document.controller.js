@@ -48,12 +48,13 @@ const upsertStructuredCvData = async (documentId, extractedText, structuredData)
 };
 
 const extractPdfLocally = async (fileUrl) => {
-  const pdfParseModule = await import('pdf-parse');
-  const pdfParse = pdfParseModule.default || pdfParseModule;
+  const { PDFParse } = await import('pdf-parse');
+  const pdfParser = new PDFParse({});
   const absolutePath = path.isAbsolute(fileUrl) ? fileUrl : path.resolve(process.cwd(), fileUrl);
   const buffer = await readFile(absolutePath);
-  const parsed = await pdfParse(buffer);
-  return (parsed.text || '').replace(/\s+\n/g, '\n').trim();
+  await pdfParser.load(buffer);
+  const parsed = await pdfParser.getText();
+  return (parsed || '').replace(/\s+\n/g, '\n').trim();
 };
 
 const isPdfDocument = (doc) =>

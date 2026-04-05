@@ -34,8 +34,8 @@ const StatusBadge = ({ status }) => {
     status === 'completed'
       ? 'bg-emerald-50 text-emerald-700'
       : status === 'pending'
-      ? 'bg-amber-50 text-amber-700'
-      : 'bg-red-50 text-red-700';
+        ? 'bg-amber-50 text-amber-700'
+        : 'bg-red-50 text-red-700';
 
   return (
     <span className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${styles}`}>
@@ -91,11 +91,10 @@ const ResumeChatDrawer = ({
               className={`flex gap-4 ${message.role === 'user' ? 'flex-row-reverse' : ''}`}
             >
               <div
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-                  message.role === 'assistant'
-                    ? 'bg-gradient-to-br from-purple-500 to-indigo-600'
-                    : 'bg-gradient-to-br from-blue-500 to-cyan-500'
-                }`}
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${message.role === 'assistant'
+                  ? 'bg-gradient-to-br from-purple-500 to-indigo-600'
+                  : 'bg-gradient-to-br from-blue-500 to-cyan-500'
+                  }`}
               >
                 {message.role === 'assistant' ? (
                   <FiCpu size={16} className="text-white" />
@@ -106,11 +105,10 @@ const ResumeChatDrawer = ({
 
               <div className={`flex-1 ${message.role === 'user' ? 'text-right' : ''}`}>
                 <div
-                  className={`inline-block max-w-[85%] rounded-2xl p-4 ${
-                    message.role === 'assistant'
-                      ? 'border border-slate-200 bg-slate-100'
-                      : 'bg-blue-600 text-white'
-                  }`}
+                  className={`inline-block max-w-[85%] rounded-2xl p-4 ${message.role === 'assistant'
+                    ? 'border border-slate-200 bg-slate-100'
+                    : 'bg-blue-600 text-white'
+                    }`}
                 >
                   <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
                 </div>
@@ -201,6 +199,7 @@ const ResumePage = () => {
   const [chatMessages, setChatMessages] = useState([createWelcomeMessage(null)]);
   const [inputMessage, setInputMessage] = useState('');
   const [isChatLoading, setIsChatLoading] = useState(false);
+  const [ocrProcessingIds, setOcrProcessingIds] = useState(new Set());
 
   const { data: documents = [], isLoading: docsLoading } = useGetMyDocumentsQuery();
   const [uploadDocument, { isLoading: isUploading }] = useUploadDocumentMutation();
@@ -246,12 +245,19 @@ const ResumePage = () => {
   };
 
   const handleOCR = async (docId) => {
+    setOcrProcessingIds(prev => new Set(prev).add(docId));
     try {
       await runOcr(docId).unwrap();
       alert('AI parsing completed. You can now start a chat from this document.');
     } catch (err) {
       console.error('OCR failed', err);
       alert('AI parsing failed. Please try again.');
+    } finally {
+      setOcrProcessingIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(docId);
+        return newSet;
+      });
     }
   };
 
@@ -353,11 +359,10 @@ const ResumePage = () => {
       <div className="space-y-6">
         <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
           <div
-            className={`cursor-pointer rounded-3xl border-2 border-dashed p-8 text-center transition-all ${
-              dragActive
-                ? 'border-blue-500 bg-blue-50'
-                : 'border-slate-300 hover:border-slate-400 hover:bg-slate-50'
-            }`}
+            className={`cursor-pointer rounded-3xl border-2 border-dashed p-8 text-center transition-all ${dragActive
+              ? 'border-blue-500 bg-blue-50'
+              : 'border-slate-300 hover:border-slate-400 hover:bg-slate-50'
+              }`}
             onDragEnter={handleDrag}
             onDragLeave={handleDrag}
             onDragOver={handleDrag}
@@ -449,11 +454,11 @@ const ResumePage = () => {
                         {(doc.parse_status === 'pending' || doc.parse_status === 'failed') && (
                           <button
                             onClick={() => handleOCR(doc.id)}
-                            disabled={isOcrRunning}
+                            disabled={ocrProcessingIds.has(doc.id)}
                             className="flex items-center gap-1 rounded-xl bg-blue-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-blue-700 disabled:opacity-60"
                           >
                             <FiCpu size={12} />
-                            {isOcrRunning ? 'Processing...' : 'Run AI Analysis'}
+                            {ocrProcessingIds.has(doc.id) ? 'Processing...' : 'Run AI Analysis'}
                           </button>
                         )}
 
