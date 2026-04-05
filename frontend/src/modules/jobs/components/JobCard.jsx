@@ -23,17 +23,23 @@ const timeAgo = (dateStr) => {
   return `${days}d ago`;
 };
 
-const JobCard = ({ job, onSelect, isSelected }) => {
+const JobCard = ({ job, onSelect, isSelected, hasApplied }) => {
   const [applied, setApplied] = useState(false);
   const [applyForJob, { isLoading }] = useApplyForJobMutation();
 
   const handleApply = async (e) => {
     e.stopPropagation();
+    if (job.application_url) {
+      window.open(job.application_url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
     try {
       await applyForJob({ jobId: job.id, coverLetter: '' }).unwrap();
       setApplied(true);
     } catch (err) {
       console.error('Application failed:', err);
+      alert(err?.data?.message || 'Failed to submit application.');
     }
   };
 
@@ -82,7 +88,7 @@ const JobCard = ({ job, onSelect, isSelected }) => {
         )}
         {job.status && (
           <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${
-            job.status === 'open' ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-500'
+            job.status === 'published' ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-500'
           }`}>
             {job.status}
           </span>
@@ -109,21 +115,21 @@ const JobCard = ({ job, onSelect, isSelected }) => {
 
         <button
           onClick={handleApply}
-          disabled={applied || isLoading || job.status !== 'open'}
+          disabled={applied || hasApplied || isLoading || job.status !== 'published'}
           className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-            applied
+            applied || hasApplied
               ? 'bg-emerald-50 text-emerald-600 cursor-default'
-              : job.status !== 'open'
+              : job.status !== 'published'
               ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
               : 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm active:scale-95'
           }`}
         >
           {isLoading ? (
             <FiLoader size={14} className="animate-spin" />
-          ) : applied ? (
+          ) : applied || hasApplied ? (
             <><FiCheck size={14} /> Applied</>
           ) : (
-            'Apply Now'
+            job.application_url ? 'Open Application' : 'Apply Now'
           )}
         </button>
       </div>

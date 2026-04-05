@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { FiHeart, FiMessageSquare, FiUsers, FiGlobe, FiLock, FiClock, FiArrowRight } from 'react-icons/fi';
 import { useToggleProjectLikeMutation } from '../projectApiSlice';
 
@@ -17,6 +18,7 @@ const STATUS_STYLES = {
 };
 
 const ProjectBoardCard = ({ project, onSelect }) => {
+  const navigate = useNavigate();
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(project._count?.project_likes ?? 0);
   const [toggleLike] = useToggleProjectLikeMutation();
@@ -45,7 +47,10 @@ const ProjectBoardCard = ({ project, onSelect }) => {
 
   return (
     <article
-      onClick={() => onSelect?.(project)}
+      onClick={() => {
+        onSelect?.(project);
+        navigate(`/projects/${project.id}`);
+      }}
       className="group bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg hover:border-blue-300 transition-all duration-300 overflow-hidden cursor-pointer"
     >
       {/* Cover */}

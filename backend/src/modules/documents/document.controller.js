@@ -2,7 +2,11 @@ import * as documentService from './document.service.js';
 import * as documentRepo from './document.repository.js';
 import * as pythonService from './pythonService.client.js';
 import * as cvGenerator from './cvGenerator.service.js';
+import { processEmbeddings } from './document.embeddingPipeline.js';
 import prisma from '../../database/prisma.js';
+import path from 'path';
+import { readFile } from 'fs/promises';
+import * as userService from '../users/user.service.js';
 
 const serializeDocument = (doc) => ({
   ...doc,
@@ -41,6 +45,33 @@ const upsertStructuredCvData = async (documentId, extractedText, structuredData)
   `;
 };
 
+const extractPdfLocally = async (fileUrl) => {
+  const pdfParseModule = await import('pdf-parse');
+  const pdfParse = pdfParseModule.default || pdfParseModule;
+  const absolutePath = path.isAbsolute(fileUrl) ? fileUrl : path.resolve(process.cwd(), fileUrl);
+  const buffer = await readFile(absolutePath);
+  const parsed = await pdfParse(buffer);
+  return (parsed.text || '').replace(/\s+\n/g, '\n').trim();
+};
+
+const isPdfDocument = (doc) =>
+  doc.mime_type === 'application/pdf' || doc.original_filename?.toLowerCase().endsWith('.pdf');
+
+const processPdfLocally = async (documentId, fileUrl) => {
+  const extractedText = await extractPdfLocally(fileUrl);
+  if (!extractedText) {
+    throw new Error('Local PDF extraction failed');
+  }
+
+  const embeddingResult = await processEmbeddings(documentId, extractedText);
+
+  return {
+    extractedText,
+    structuredData: null,
+    embeddingChunks: embeddingResult.chunksCreated || 0,
+  };
+};
+
 export const upload = async (req, res) => {
   try {
     const doc = await documentService.uploadDocument(req.user.id, req.file);
@@ -62,12 +93,12 @@ export const getMyDocuments = async (req, res) => {
 
 export const generateMyCV = async (req, res) => {
   try {
-    // We fetch the user to get username
     const user = await prisma.users.findUnique({ where: { id: req.user.id } });
-    const profile = await prisma.profiles.findUnique({ where: { user_id: req.user.id } });
-    const skills = await prisma.user_skills.findMany({ where: { user_id: req.user.id } });
-    
-    const pdfBuffer = await cvGenerator.generateCVBuffer(user, profile, skills);
+    const cvData = await userService.getUserCVData(req.user.id);
+    const pdfBuffer = await cvGenerator.generateCVBufferFromCvData({
+      template: 'modern',
+      data: cvData,
+    });
     
     res.set({
       'Content-Type': 'application/pdf',
@@ -91,29 +122,37 @@ export const processDocumentOCR = async (req, res) => {
       return res.status(403).json({ message: 'You can only process your own documents' });
     }
 
-    const isHealthy = await pythonService.healthCheck();
-    if (!isHealthy) {
-      return res.status(503).json({
-        message: 'Python document processing service is unavailable. Please start the Python service.'
-      });
-    }
-
     await documentRepo.update(id, {
       parse_status: 'pending',
       embedding_status: 'pending',
       updated_at: new Date(),
     });
 
-    const result = await pythonService.runFullPipeline(doc.file_url, id);
+    const isHealthy = await pythonService.healthCheck();
+    let result;
 
-    if (!result) {
-      throw new Error('Python service processing failed');
+    if (isHealthy) {
+      result = await pythonService.runFullPipeline(doc.file_url, id);
+
+      if (!result) {
+        if (isPdfDocument(doc)) {
+          result = await processPdfLocally(id, doc.file_url);
+        } else {
+          throw new Error('Python service processing failed');
+        }
+      }
+    } else if (isPdfDocument(doc)) {
+      result = await processPdfLocally(id, doc.file_url);
+    } else {
+      return res.status(503).json({
+        message: 'Python document processing service is unavailable. Local fallback currently supports PDF files only.',
+      });
     }
 
     const updatedDoc = await documentRepo.update(id, {
       extracted_text: result.extractedText,
       parse_status: 'completed',
-      embedding_status: 'completed',
+      embedding_status: result.embeddingChunks > 0 ? 'completed' : 'failed',
       updated_at: new Date()
     });
 

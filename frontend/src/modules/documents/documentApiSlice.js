@@ -34,7 +34,17 @@ export const documentApiSlice = apiSlice.injectEndpoints({
       query: () => ({
         url: '/documents/generate-cv',
         method: 'GET',
-        responseHandler: (response) => response.ok ? response.blob() : response.json(),
+        responseHandler: async (response) => {
+          if (!response.ok) {
+            return response.json();
+          }
+
+          const blob = await response.blob();
+          return {
+            downloadUrl: URL.createObjectURL(blob),
+            filename: 'Chebka_Generated_CV.pdf',
+          };
+        },
       }),
     }),
   }),

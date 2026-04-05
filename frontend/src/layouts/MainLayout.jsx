@@ -1,70 +1,106 @@
 import React, { useState } from 'react';
-import { Outlet, NavLink } from 'react-router-dom';
+import { Outlet, NavLink, matchPath, useLocation } from 'react-router-dom';
+import {
+  FiHexagon,
+  FiLogOut,
+  FiMenu,
+  FiShield,
+  FiUsers,
+  FiBarChart2,
+  FiHome,
+  FiBriefcase,
+  FiCalendar,
+  FiMessageSquare,
+  FiFileText,
+  FiZap,
+  FiSearch,
+  FiGlobe,
+  FiUser,
+} from 'react-icons/fi';
 import { doLogout } from '../config/keycloak';
 import { useKeycloakAuth } from '../components/KeycloakProvider';
-import { FiHome, FiBriefcase, FiUsers, FiFileText, FiHexagon, FiLogOut, FiMenu, FiUser, FiShield, FiCalendar, FiMessageSquare, FiZap, FiSearch, FiGlobe, FiBarChart2 } from 'react-icons/fi';
-import NotificationDropdown from '../modules/notifications/components/NotificationDropdown';
+import UserNavbar from './components/UserNavbar';
 
-const MainLayout = () => {
+const MainLayout = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const { hasRole, roles, username, isAuthenticated } = useKeycloakAuth();
-
-  // Check if user has admin role
+  const location = useLocation();
+  const { hasRole, username } = useKeycloakAuth();
   const isAdmin = hasRole && hasRole(['admin']);
 
   const regularMenuItems = [
-    { name: 'Dashboard', icon: <FiHome />, path: '/dashboard' },
-    { name: 'Feed', icon: <FiHome />, path: '/dashboard/feed' },
-    { name: 'Projects', icon: <FiBriefcase />, path: '/dashboard/projects' },
-    { name: 'Jobs', icon: <FiUsers />, path: '/dashboard/jobs' },
-    { name: 'Events', icon: <FiCalendar />, path: '/dashboard/events' },
-    { name: 'Chat', icon: <FiMessageSquare />, path: '/dashboard/chat' },
-    { name: 'Resume', icon: <FiFileText />, path: '/dashboard/resume' },
-    { name: 'CV Builder', icon: <FiFileText />, path: '/dashboard/cv-builder' },
-    { name: 'Recommendations', icon: <FiZap />, path: '/dashboard/recommendations' },
-    { name: 'Search', icon: <FiSearch />, path: '/dashboard/search' },
-    { name: 'Companies', icon: <FiGlobe />, path: '/dashboard/companies' },
-    { name: 'Documents', icon: <FiFileText />, path: '/dashboard/documents' },
-    { name: 'Profile', icon: <FiUser />, path: '/dashboard/profile' },
+    { name: 'Home', path: '/', end: true, icon: <FiHome /> },
+    { name: 'Dashboard', path: '/dashboard', end: true, icon: <FiHome /> },
+    { name: 'Projects', path: '/projects', end: false, icon: <FiBriefcase /> },
+    { name: 'Jobs', path: '/jobs', end: true, icon: <FiUsers /> },
+    { name: 'Events', path: '/events', end: true, icon: <FiCalendar /> },
+    { name: 'Messages', path: '/messages', end: true, icon: <FiMessageSquare /> },
+    { name: 'Resume', path: '/resume', end: true, icon: <FiFileText /> },
+    { name: 'CV Builder', path: '/cv-builder', end: true, icon: <FiFileText /> },
+    { name: 'Recommendations', path: '/recommendations', end: true, icon: <FiZap /> },
+    { name: 'Search', path: '/search', end: true, icon: <FiSearch /> },
+    { name: 'Companies', path: '/companies-directory', end: true, icon: <FiGlobe /> },
+    { name: 'Documents', path: '/documents', end: true, icon: <FiFileText /> },
+    { name: 'Profile', path: '/profile', end: true, icon: <FiUser /> },
   ];
 
-  // Admin-only menu items - NO access to regular user pages
   const adminMenuItems = [
-    { name: 'Overview', icon: <FiShield />, path: '/dashboard/admin' },
-    { name: 'Analytics', icon: <FiBarChart2 />, path: '/dashboard/admin/analytics' },
-    { name: 'User Management', icon: <FiUsers />, path: '/dashboard/admin/users' },
+    { name: 'Overview', path: '/dashboard/admin', end: true, icon: <FiShield /> },
+    { name: 'Analytics', path: '/dashboard/admin/analytics', end: true, icon: <FiBarChart2 /> },
+    { name: 'User Management', path: '/dashboard/admin/users', end: false, icon: <FiUsers /> },
   ];
 
-  // Strict role-based menu selection
-  const menuItems = isAdmin === true ? adminMenuItems : regularMenuItems;
+  const adminPageTitles = [
+    ...adminMenuItems,
+    { name: 'Verifications', path: '/dashboard/admin/verifications', end: true },
+    { name: 'Reports', path: '/dashboard/admin/reports', end: true },
+  ];
+
+  const pageTitles = isAdmin ? adminPageTitles : regularMenuItems;
+  const pageTitle =
+    pageTitles.find((item) =>
+      matchPath({ path: item.path, end: item.end ?? true }, location.pathname)
+    )?.name || (isAdmin ? 'Admin Dashboard' : 'Workspace');
+
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen bg-slate-50 font-sans">
+        <UserNavbar username={username} menuItems={regularMenuItems} pageTitle={pageTitle} />
+        <main className="w-full px-3 py-6 sm:px-4 sm:py-8 lg:px-6">
+          {children || <Outlet />}
+        </main>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex h-screen bg-slate-50 overflow-hidden font-sans">
-
-      {/* Sidebar */}
-      <aside className={`bg-white border-r border-slate-200 flex flex-col transition-all duration-300 ${sidebarOpen ? 'w-64' : 'w-20'} z-20 shadow-sm relative`}>
-        {/* Logo Section */}
-        <div className="h-20 flex items-center justify-center border-b border-slate-100">
-          <div className="w-10 h-10 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center text-white shadow-md flex-shrink-0">
+    <div className="flex h-screen overflow-hidden bg-slate-50 font-sans">
+      <aside
+        className={`relative z-20 flex flex-col border-r border-slate-200 bg-white shadow-sm transition-all duration-300 ${
+          sidebarOpen ? 'w-64' : 'w-20'
+        }`}
+      >
+        <div className="flex h-20 items-center justify-center border-b border-slate-100">
+          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-md">
             <FiHexagon size={24} />
           </div>
           {sidebarOpen && (
-            <span className="ml-3 text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600 tracking-tight whitespace-nowrap">
+            <span className="ml-3 whitespace-nowrap bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
               CHEBKA
             </span>
           )}
         </div>
 
-        {/* Menu Navigation */}
-        <nav className="flex-1 py-8 px-3 overflow-y-auto space-y-2">
-          {menuItems.map((item) => (
+        <nav className="flex-1 space-y-2 overflow-y-auto px-3 py-8">
+          {adminMenuItems.map((item) => (
             <NavLink
               key={item.name}
               to={item.path}
+              end={item.end}
               className={({ isActive }) =>
-                `flex items-center px-3 py-3 rounded-xl transition-colors duration-200 ${isActive
-                  ? 'bg-blue-50 text-blue-600 font-semibold shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100'
+                `flex items-center rounded-xl px-3 py-3 transition-colors duration-200 ${
+                  isActive
+                    ? 'bg-blue-50 font-semibold text-blue-600 shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100'
                 }`
               }
             >
@@ -74,60 +110,49 @@ const MainLayout = () => {
           ))}
         </nav>
 
-        {/* Bottom Profile / Logout */}
-        <div className="p-4 border-t border-slate-100">
+        <div className="border-t border-slate-100 p-4">
           <button
             onClick={() => doLogout()}
-            className="flex items-center w-full px-3 py-3 rounded-xl text-red-500 hover:bg-red-50 transition-colors"
+            className="flex w-full items-center rounded-xl px-3 py-3 text-red-500 transition-colors hover:bg-red-50"
           >
             <FiLogOut className="text-xl flex-shrink-0" />
-            {sidebarOpen && <span className="ml-4 font-medium whitespace-nowrap">Sign Out</span>}
+            {sidebarOpen && <span className="ml-4 whitespace-nowrap font-medium">Sign Out</span>}
           </button>
         </div>
       </aside>
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col w-full h-full relative overflow-hidden">
-
-        {/* Top Header */}
-        <header className="h-20 bg-white/80 backdrop-blur-md border-b border-slate-200 flex items-center justify-between px-6 z-10">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors"
-            >
-              <FiMenu size={24} />
-            </button>
-            <h2 className={`text-lg font-semibold ${isAdmin ? 'text-red-600' : 'text-slate-800'}`}>
-              {isAdmin ? 'Admin Dashboard' : 'Dashboard'}
-            </h2>
-            {isAdmin && (
-              <span className="px-2 py-1 bg-red-100 text-red-700 text-xs font-bold rounded-full uppercase">
+      <div className="relative flex h-full w-full flex-1 flex-col overflow-hidden">
+        <header className="z-10 border-b border-slate-200 bg-white/80 backdrop-blur-md">
+          <div className="flex h-20 items-center justify-between px-6">
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => setSidebarOpen(!sidebarOpen)}
+                className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100"
+              >
+                <FiMenu size={24} />
+              </button>
+              <h2 className="text-lg font-semibold text-red-600">{pageTitle}</h2>
+              <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-bold uppercase text-red-700">
                 Admin
               </span>
-            )}
-          </div>
+            </div>
 
-          <div className="flex items-center gap-6">
-            {!isAdmin && <NotificationDropdown />}
-            <div className="flex items-center gap-3 pl-6 border-l border-slate-200">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold uppercase ring-2 ring-white shadow-sm ${isAdmin ? 'bg-red-100 text-red-700' : 'bg-indigo-100 text-indigo-700'}`}>
+            <div className="flex items-center gap-3 border-l border-slate-200 pl-6">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 font-bold uppercase text-red-700 ring-2 ring-white shadow-sm">
                 {username?.charAt(0) || 'U'}
               </div>
               <div className="hidden md:block">
                 <p className="text-sm font-semibold text-slate-800">{username || 'User'}</p>
-                <p className="text-xs text-slate-500">{isAdmin ? 'Administrator' : 'User Workspace'}</p>
+                <p className="text-xs text-slate-500">Administrator</p>
               </div>
             </div>
           </div>
         </header>
 
-        {/* Dashboard Content Container */}
         <main className="flex-1 overflow-y-auto bg-slate-50 p-6 md:p-8">
-          <Outlet />
+          {children || <Outlet />}
         </main>
       </div>
-
     </div>
   );
 };

@@ -263,6 +263,17 @@ export const userApiSlice = apiSlice.injectEndpoints({
         url: '/users/generate-cv',
         method: 'POST',
         body,
+        responseHandler: async (response) => {
+          if (!response.ok) {
+            return response.json();
+          }
+
+          const blob = await response.blob();
+          return {
+            downloadUrl: URL.createObjectURL(blob),
+            filename: 'custom-resume.pdf',
+          };
+        },
       }),
       invalidatesTags: ['CVData'],
     }),

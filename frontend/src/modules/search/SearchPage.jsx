@@ -5,7 +5,6 @@ import {
   FiSearch, FiUsers, FiBriefcase, FiFolder, FiX, FiLoader,
   FiTrendingUp, FiZap, FiFilter, FiTarget, FiAward
 } from 'react-icons/fi';
-import { Link } from 'react-router-dom';
 
 const SearchPage = () => {
   const [query, setQuery] = useState('');
@@ -65,7 +64,7 @@ const SearchPage = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto pb-12">
+    <div className="w-full pb-12">
       {/* Header */}
       <div className="text-center mb-8">
         <h1 className="text-3xl font-bold text-slate-900 mb-2">Semantic Search</h1>
@@ -73,7 +72,7 @@ const SearchPage = () => {
       </div>
 
       {/* Search Box */}
-      <div className="max-w-3xl mx-auto mb-8">
+      <div className="w-full mb-8">
         <div className="relative">
           <FiSearch className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400" size={24} />
           <input
@@ -182,9 +181,8 @@ const SearchPage = () => {
                   </h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {results.users.map((user) => (
-                      <Link
+                      <div
                         key={user.id}
-                        to={`/dashboard/profile/${user.id}`}
                         className="bg-white rounded-2xl border border-slate-200 p-5 hover:shadow-md hover:border-indigo-300 transition-all"
                       >
                         <div className="flex items-start gap-4">
@@ -213,7 +211,7 @@ const SearchPage = () => {
                             )}
                           </div>
                         </div>
-                      </Link>
+                      </div>
                     ))}
                   </div>
                 </div>

@@ -59,7 +59,7 @@ const ProjectDetailPage = () => {
         <h2 className="text-xl font-semibold text-slate-800 mb-2">Project Not Found</h2>
         <p className="text-slate-500">The project you're looking for doesn't exist or you don't have access to it.</p>
         <button
-          onClick={() => navigate('/dashboard/projects')}
+          onClick={() => navigate('/projects')}
           className="mt-4 px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition"
         >
           Back to Projects
@@ -72,10 +72,10 @@ const ProjectDetailPage = () => {
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
       <div className="bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-6 py-4">
+        <div className="w-full py-4">
           <div className="flex items-center justify-between">
             <button
-              onClick={() => navigate('/dashboard/projects')}
+              onClick={() => navigate('/projects')}
               className="flex items-center gap-2 text-slate-600 hover:text-slate-900 transition"
             >
               <FiArrowLeft size={20} />
@@ -112,7 +112,7 @@ const ProjectDetailPage = () => {
       </div>
 
       {/* Project Content */}
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      <div className="w-full py-8">
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-6">

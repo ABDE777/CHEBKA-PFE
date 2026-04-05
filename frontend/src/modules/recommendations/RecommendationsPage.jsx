@@ -60,7 +60,7 @@ const RecommendationsPage = () => {
   const isRecruiter = hasRole(['recruiter', 'company_rep', 'admin']);
   
   const { 
-    data: jobRecommendations, 
+    data: jobRecommendationState, 
     isLoading: loadingJobs, 
     isError: errorJobs,
     refetch: refetchJobs 
@@ -87,8 +87,12 @@ const RecommendationsPage = () => {
     }
   };
 
+  const jobRecommendations = jobRecommendationState?.recommendations || [];
+  const isProfileIncomplete = jobRecommendationState && jobRecommendationState.profileComplete === false;
+  const missingFields = jobRecommendationState?.missingFields || [];
+
   return (
-    <div className="max-w-7xl mx-auto pb-12">
+    <div className="w-full pb-12">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
@@ -172,6 +176,30 @@ const RecommendationsPage = () => {
                 Try Again
               </button>
             </div>
+          ) : isProfileIncomplete ? (
+            <div className="flex flex-col items-center py-20 gap-4">
+              <div className="w-20 h-20 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-400">
+                <FiAlertCircle size={36} />
+              </div>
+              <p className="text-slate-700 font-semibold text-lg">Complete your profile first</p>
+              <p className="text-slate-400 text-sm text-center max-w-xl">
+                Recommendations will appear once your profile is complete. Missing items: {missingFields.join(', ')}.
+              </p>
+              <div className="flex gap-3">
+                <Link 
+                  to="/profile"
+                  className="px-5 py-2.5 bg-purple-600 text-white rounded-xl text-sm font-medium hover:bg-purple-700 transition"
+                >
+                  Complete Profile
+                </Link>
+                <Link 
+                  to="/resume"
+                  className="px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-medium hover:bg-slate-50 transition"
+                >
+                  Upload Resume
+                </Link>
+              </div>
+            </div>
           ) : !jobRecommendations || jobRecommendations.length === 0 ? (
             <div className="flex flex-col items-center py-20 gap-4">
               <div className="w-20 h-20 bg-purple-50 rounded-2xl flex items-center justify-center text-purple-400">
@@ -179,13 +207,13 @@ const RecommendationsPage = () => {
               </div>
               <p className="text-slate-700 font-semibold text-lg">No recommendations yet</p>
               <p className="text-slate-400 text-sm text-center max-w-sm">
-                Complete your profile and upload your CV to get personalized job recommendations
+                Your profile is complete, but there are no strong job matches yet.
               </p>
               <Link 
-                to="/dashboard/profile"
+                to="/jobs"
                 className="px-5 py-2.5 bg-purple-600 text-white rounded-xl text-sm font-medium hover:bg-purple-700 transition"
               >
-                Complete Profile
+                Browse Jobs
               </Link>
             </div>
           ) : (
@@ -257,7 +285,7 @@ const RecommendationsPage = () => {
                   {/* Actions */}
                   <div className="flex gap-2">
                     <Link
-                      to={`/dashboard/jobs`}
+                      to="/jobs"
                       className="flex-1 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-sm font-medium transition text-center"
                     >
                       View Job
@@ -391,7 +419,7 @@ const RecommendationsPage = () => {
                     {/* Actions */}
                     <div className="flex gap-2 mt-4 pt-4 border-t border-slate-100">
                       <Link
-                        to={`/dashboard/chat`}
+                        to="/messages"
                         className="flex items-center justify-center gap-2 flex-1 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-sm font-medium transition"
                       >
                         Contact Candidate

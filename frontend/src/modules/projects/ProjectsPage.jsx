@@ -25,7 +25,7 @@ const ProjectsPage = () => {
   );
 
   return (
-    <div className="max-w-6xl mx-auto pb-12 space-y-6">
+    <div className="w-full pb-12 space-y-6">
 
       {/* Page Header */}
       <div className="flex items-center justify-between">

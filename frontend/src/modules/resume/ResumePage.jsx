@@ -62,7 +62,7 @@ const ResumePage = () => {
       await uploadDocument(formData).unwrap();
     } catch (err) {
       console.error("Upload failed", err);
-      alert('Failed to upload document. Please ensure it is a valid PDF or Image under 5MB.');
+      alert('Failed to upload document. Please ensure it is a valid PDF, DOC, DOCX, or image under 5MB.');
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -162,11 +162,11 @@ const ResumePage = () => {
     ]);
   };
 
-  const processedDocuments = documents.filter(doc => doc.parse_status === 'processed');
+  const processedDocuments = documents.filter(doc => doc.parse_status === 'completed');
   const pendingDocuments = documents.filter(doc => doc.parse_status === 'pending');
 
   return (
-    <div className="max-w-7xl mx-auto pb-12">
+    <div className="w-full pb-12">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
@@ -223,7 +223,7 @@ const ResumePage = () => {
                 ref={fileInputRef}
                 type="file"
                 className="hidden"
-                accept=".pdf,.docx,.png,.jpg,.jpeg"
+                accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp"
                 onChange={(e) => handleFileUpload(e.target.files[0])}
               />
               {isUploading ? (
@@ -308,17 +308,17 @@ const ResumePage = () => {
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${doc.parse_status === 'processed' ? 'bg-emerald-50 text-emerald-700' :
+                            <span className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${doc.parse_status === 'completed' ? 'bg-emerald-50 text-emerald-700' :
                               doc.parse_status === 'pending' ? 'bg-amber-50 text-amber-700' :
                                 'bg-red-50 text-red-700'
                               }`}>
-                              {doc.parse_status === 'processed' && <FiCheckCircle size={12} />}
+                              {doc.parse_status === 'completed' && <FiCheckCircle size={12} />}
                               {doc.parse_status === 'pending' && <FiClock size={12} />}
-                              {doc.parse_status === 'error' && <FiAlertCircle size={12} />}
+                              {doc.parse_status === 'failed' && <FiAlertCircle size={12} />}
                               {doc.parse_status}
                             </span>
 
-                            {doc.parse_status === 'pending' || doc.parse_status === 'error' ? (
+                            {doc.parse_status === 'pending' || doc.parse_status === 'failed' ? (
                               <button
                                 onClick={() => handleOCR(doc.id)}
                                 disabled={isOcrRunning}
@@ -430,7 +430,7 @@ const ResumePage = () => {
                               className="inline-flex items-center gap-1 px-2 py-1 bg-slate-100 text-slate-600 text-xs rounded-full"
                             >
                               <FiFileText size={12} />
-                              Document {idx + 1}
+                              {source?.filename || `Document ${idx + 1}`}
                             </span>
                           ))}
                         </div>

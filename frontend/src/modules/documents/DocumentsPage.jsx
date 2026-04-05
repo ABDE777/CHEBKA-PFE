@@ -21,8 +21,8 @@ const timeAgo = (dateStr) => {
 
 const STATUS_ICONS = {
   pending: <FiClock className="text-amber-500" />,
-  processed: <FiCheckCircle className="text-emerald-500" />,
-  error: <FiAlertCircle className="text-rose-500" />,
+  completed: <FiCheckCircle className="text-emerald-500" />,
+  failed: <FiAlertCircle className="text-rose-500" />,
 };
 
 const DocumentsPage = () => {
@@ -62,7 +62,7 @@ const DocumentsPage = () => {
       await uploadDocument(formData).unwrap();
     } catch (err) {
       console.error("Upload failed", err);
-      alert('Failed to upload document. Please ensure it is a valid PDF or Image under 5MB.');
+      alert('Failed to upload document. Please ensure it is a valid PDF, DOC, DOCX, or image under 5MB.');
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -78,11 +78,11 @@ const DocumentsPage = () => {
 
   const handleDownloadCV = async () => {
     try {
-      const blob = await generateCv().unwrap();
-      const url = window.URL.createObjectURL(blob);
+      const result = await generateCv().unwrap();
+      const url = result.downloadUrl;
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Chebka_Generated_CV.pdf`;
+      a.download = result.filename || 'Chebka_Generated_CV.pdf';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -94,7 +94,7 @@ const DocumentsPage = () => {
   };
 
   return (
-    <div className="max-w-5xl mx-auto pb-12 space-y-8">
+    <div className="w-full pb-12 space-y-8">
 
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -140,7 +140,7 @@ const DocumentsPage = () => {
               ref={fileInputRef}
               type="file"
               className="hidden"
-              accept=".pdf,.png,.jpg,.jpeg"
+              accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp"
               onChange={(e) => handleFileUpload(e.target.files[0])}
             />
             {isUploading ? (
@@ -154,7 +154,7 @@ const DocumentsPage = () => {
                   <FiUploadCloud size={32} />
                 </div>
                 <p className="text-slate-800 font-bold mb-1 text-center">Click or drag file here</p>
-                <p className="text-slate-400 text-xs text-center">PDF, PNG, JPG up to 5MB</p>
+                <p className="text-slate-400 text-xs text-center">PDF, DOC, DOCX, PNG, JPG up to 5MB</p>
               </>
             )}
           </div>
@@ -213,7 +213,7 @@ const DocumentsPage = () => {
                     </div>
                   </div>
 
-                  {doc.parse_status === 'pending' || doc.parse_status === 'error' ? (
+                  {doc.parse_status === 'pending' || doc.parse_status === 'failed' ? (
                     <button
                       onClick={() => handleOCR(doc.id)}
                       disabled={isOcrRunning}
@@ -224,7 +224,7 @@ const DocumentsPage = () => {
                     </button>
                   ) : (
                     <a
-                      href={`http://localhost:3000/${doc.file_url}`}
+                      href={`/${doc.file_url}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition"

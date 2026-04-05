@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useGetJobsQuery, useGetMyApplicationsQuery } from './jobApiSlice';
+import { useApplyForJobMutation, useGetJobsQuery, useGetMyApplicationsQuery } from './jobApiSlice';
 import JobCard from './components/JobCard';
 import { FiBriefcase, FiSearch, FiFilter, FiRefreshCw, FiX } from 'react-icons/fi';
 
@@ -16,6 +16,7 @@ const JobsPage = () => {
   const { data, isLoading, isError, refetch, isFetching } = useGetJobsQuery();
   const jobs = data?.items || [];
   const { data: myApplications = [], isLoading: loadingApps } = useGetMyApplicationsQuery();
+  const [applyForJob, { isLoading: isApplying }] = useApplyForJobMutation();
 
   const filtered = jobs.filter((job) => {
     const matchSearch =
@@ -33,9 +34,26 @@ const JobsPage = () => {
     setExpLevel('all');
   };
   const hasFilters = search || workMode !== 'all' || expLevel !== 'all';
+  const hasAppliedToSelected = myApplications.some((application) => application.job_offers?.id === selectedJob?.id);
+
+  const handleApply = async () => {
+    if (!selectedJob) return;
+
+    if (selectedJob.application_url) {
+      window.open(selectedJob.application_url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    try {
+      await applyForJob({ jobId: selectedJob.id, coverLetter: '' }).unwrap();
+    } catch (error) {
+      console.error('Failed to apply for job:', error);
+      alert(error?.data?.message || 'Failed to submit application.');
+    }
+  };
 
   return (
-    <div className="max-w-7xl mx-auto pb-12">
+    <div className="w-full pb-12">
 
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
@@ -178,6 +196,7 @@ const JobsPage = () => {
                     job={job}
                     onSelect={setSelectedJob}
                     isSelected={selectedJob?.id === job.id}
+                    hasApplied={myApplications.some((application) => application.job_offers?.id === job.id)}
                   />
                 ))}
               </div>
@@ -217,7 +236,7 @@ const JobsPage = () => {
                   {selectedJob.status && (
                     <div className="flex items-center gap-2 text-sm">
                       <span className="w-20 text-xs text-slate-400 font-medium uppercase tracking-wide">Status</span>
-                      <span className={`font-semibold capitalize ${selectedJob.status === 'open' ? 'text-green-600' : 'text-slate-500'}`}>
+                      <span className={`font-semibold capitalize ${selectedJob.status === 'published' ? 'text-green-600' : 'text-slate-500'}`}>
                         {selectedJob.status}
                       </span>
                     </div>
@@ -231,16 +250,28 @@ const JobsPage = () => {
                   </div>
                 )}
 
-                <button
-                  className={`w-full py-3 rounded-xl text-sm font-semibold transition-all ${
-                    selectedJob.status === 'open'
-                      ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                  }`}
-                  disabled={selectedJob.status !== 'open'}
-                >
-                  {selectedJob.status === 'open' ? 'Apply for this Position' : 'Position Closed'}
-                </button>
+                {selectedJob.application_url ? (
+                  <a
+                    href={selectedJob.application_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block w-full py-3 rounded-xl text-sm font-semibold text-center bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                  >
+                    Apply on External Site
+                  </a>
+                ) : (
+                  <button
+                    onClick={handleApply}
+                    className={`w-full py-3 rounded-xl text-sm font-semibold transition-all ${
+                      selectedJob.status === 'published' && !hasAppliedToSelected
+                        ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                    }`}
+                    disabled={selectedJob.status !== 'published' || hasAppliedToSelected || isApplying}
+                  >
+                    {hasAppliedToSelected ? 'Application Submitted' : isApplying ? 'Applying...' : selectedJob.status === 'published' ? 'Apply for this Position' : 'Position Closed'}
+                  </button>
+                )}
               </div>
             </aside>
           )}
@@ -270,8 +301,8 @@ const JobsPage = () => {
           {!loadingApps && myApplications.map((app) => (
             <div key={app.id} className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center justify-between shadow-sm">
               <div>
-                <p className="font-semibold text-slate-900">{app.jobs?.title || 'Unknown Position'}</p>
-                <p className="text-sm text-slate-500 mt-0.5">{app.jobs?.companies?.name || 'Unknown Company'}</p>
+                <p className="font-semibold text-slate-900">{app.job_offers?.title || 'Unknown Position'}</p>
+                <p className="text-sm text-slate-500 mt-0.5">{app.job_offers?.companies?.name || 'Unknown Company'}</p>
               </div>
               <span className={`text-xs font-semibold px-3 py-1.5 rounded-full ${
                 app.status === 'accepted' ? 'bg-emerald-50 text-emerald-700' :

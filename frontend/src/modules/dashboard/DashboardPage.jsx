@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useGetActivityQuery } from '../users/userApiSlice';
 import {
   FiActivity,
@@ -29,7 +30,7 @@ const STATUS_COLORS = {
 const TYPE_ICONS = {
   job_application: FiBriefcase,
   event_registration: FiCalendar,
-  project_membership: FiActivity,
+  project_request: FiActivity,
   notification: FiBell
 };
 
@@ -45,7 +46,7 @@ const DashboardPage = () => {
   const allActivity = activity ? [
     ...(activity.jobApplications || []),
     ...(activity.eventRegistrations || []),
-    ...(activity.projectMemberships || []),
+    ...(activity.projectJoinRequests || activity.projectRequests || []),
     ...(activity.notifications || [])
   ] : [];
 
@@ -55,7 +56,7 @@ const DashboardPage = () => {
     pending: allActivity.filter(item => item.status === 'pending').length,
     confirmed: allActivity.filter(item => ['confirmed', 'active', 'attended'].includes(item.status)).length,
     recent: allActivity.filter(item => {
-      const date = item.appliedAt || item.registeredAt || item.joinedAt || item.createdAt;
+      const date = item.appliedAt || item.registeredAt || item.requestedAt || item.joinedAt || item.createdAt;
       return new Date(date) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
     }).length
   } : { total: 0, pending: 0, confirmed: 0, recent: 0 };
@@ -75,9 +76,19 @@ const DashboardPage = () => {
   const renderActivityItem = (item) => {
     const Icon = TYPE_ICONS[item.type];
     const statusColor = STATUS_COLORS[item.status] || STATUS_COLORS.pending;
+    const href =
+      item.type === 'job_application'
+        ? '/jobs'
+        : item.type === 'event_registration'
+        ? '/events'
+        : item.type === 'project_request' && item.projectId
+        ? `/projects/${item.projectId}`
+        : item.type === 'notification'
+        ? '/dashboard'
+        : null;
 
-    return (
-      <div key={item.id} className="bg-white rounded-xl border border-slate-200 p-5 hover:shadow-md transition-shadow">
+    const content = (
+      <div className="bg-white rounded-xl border border-slate-200 p-5 hover:shadow-md transition-shadow">
         <div className="flex items-start justify-between">
           <div className="flex items-start gap-4">
             <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 flex-shrink-0">
@@ -92,7 +103,7 @@ const DashboardPage = () => {
                 {item.message && item.message}
               </p>
               <p className="text-xs text-slate-400 mt-2">
-                {formatDate(item.appliedAt || item.registeredAt || item.joinedAt || item.createdAt)}
+                {formatDate(item.appliedAt || item.registeredAt || item.requestedAt || item.joinedAt || item.createdAt)}
               </p>
             </div>
           </div>
@@ -106,6 +117,16 @@ const DashboardPage = () => {
           </div>
         </div>
       </div>
+    );
+
+    if (!href) {
+      return <div key={item.id}>{content}</div>;
+    }
+
+    return (
+      <Link key={item.id} to={href} className="block">
+        {content}
+      </Link>
     );
   };
 
@@ -130,16 +151,16 @@ const DashboardPage = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto pb-12 space-y-8">
+    <div className="w-full pb-12 space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
             <FiActivity className="text-blue-500" size={32} />
-            Activity Dashboard
+            My Requests & Activity
           </h1>
           <p className="text-slate-500 text-sm mt-2">
-            Track your job applications, event registrations, project memberships, and notifications
+            Track job applications, project join requests, event access requests, and notifications
           </p>
         </div>
         <button
@@ -202,7 +223,7 @@ const DashboardPage = () => {
             { id: 'all', label: 'All Activity', icon: FiActivity },
             { id: 'job_application', label: 'Job Applications', icon: FiBriefcase },
             { id: 'event_registration', label: 'Event Registrations', icon: FiCalendar },
-            { id: 'project_membership', label: 'Project Memberships', icon: FiUser },
+            { id: 'project_request', label: 'Project Requests', icon: FiUser },
             { id: 'notification', label: 'Notifications', icon: FiBell }
           ].map((filter) => (
             <button
@@ -229,9 +250,9 @@ const DashboardPage = () => {
             </div>
             <p className="text-slate-700 font-semibold text-lg">No activity found</p>
             <p className="text-slate-400 text-sm mt-2">
-              {activeFilter === 'all'
-                ? 'You have no recent activity. Start applying to jobs, registering for events, or joining projects!'
-                : `No ${activeFilter.replace('_', ' ')} activity found.`
+            {activeFilter === 'all'
+              ? 'You have no recent activity. Start applying to jobs, registering for events, or joining projects!'
+              : `No ${activeFilter.replace('_', ' ')} activity found.`
               }
             </p>
           </div>

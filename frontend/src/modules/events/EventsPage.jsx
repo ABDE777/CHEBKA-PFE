@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useGetEventsQuery, useGetMyRegistrationsQuery, useRegisterForEventMutation } from './eventsApiSlice';
 import { useKeycloakAuth } from '../../components/KeycloakProvider';
-import EventRequestModal from './components/EventRequestModal';
+import { useGetMeQuery } from '../users/userApiSlice';
+import CreateEventModal from './components/CreateEventModal';
 import {
   FiCalendar, FiMapPin, FiClock, FiUsers, FiCheckCircle,
-  FiSearch, FiFilter, FiRefreshCw, FiX, FiChevronRight,
-  FiAlertCircle, FiExternalLink, FiPlus, FiSend
+  FiSearch, FiRefreshCw, FiX,
+  FiExternalLink, FiPlus
 } from 'react-icons/fi';
-import { Link } from 'react-router-dom';
 
 const STATUS_COLORS = {
   draft: 'bg-slate-100 text-slate-600',
@@ -22,10 +22,13 @@ const EventsPage = () => {
   const [activeTab, setActiveTab] = useState('browse'); // 'browse' | 'registered'
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [showRequestModal, setShowRequestModal] = useState(false);
 
   const { hasRole } = useKeycloakAuth();
-  const isOrganizer = hasRole(['admin', 'company_rep']);
+  const { data: me } = useGetMeQuery();
+  const canCreateEvent =
+    me?.subscription_tier === 'premium' ||
+    me?.subscription_tier === 'enterprise' ||
+    hasRole(['admin', 'company_rep']);
 
   const { data: eventsData, isLoading, isError, refetch, isFetching } = useGetEventsQuery();
   const events = Array.isArray(eventsData) ? eventsData : eventsData?.items || [];
@@ -41,9 +44,10 @@ const EventsPage = () => {
     return matchSearch && matchStatus;
   }) || [];
 
-  const isRegistered = (eventId) => {
-    return myRegistrations?.some(reg => reg.event_id === eventId || reg.events?.id === eventId);
-  };
+  const getRegistration = (eventId) =>
+    myRegistrations?.find((reg) => reg.event_id === eventId || reg.events?.id === eventId);
+
+  const isRegistered = (eventId) => Boolean(getRegistration(eventId));
 
   const handleRegister = async (eventId) => {
     try {
@@ -61,7 +65,7 @@ const EventsPage = () => {
   const hasFilters = search || statusFilter !== 'all';
 
   return (
-    <div className="max-w-7xl mx-auto pb-12">
+    <div className="w-full pb-12">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
@@ -93,7 +97,7 @@ const EventsPage = () => {
               My Events ({myRegistrations?.length || 0})
             </button>
           </div>
-          {isOrganizer ? (
+          {canCreateEvent ? (
             <button
               onClick={() => setShowCreateModal(true)}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600 text-white hover:bg-orange-700 transition text-sm font-medium"
@@ -102,13 +106,9 @@ const EventsPage = () => {
               Create Event
             </button>
           ) : (
-            <button
-              onClick={() => setShowRequestModal(true)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 text-white hover:bg-violet-700 transition text-sm font-medium"
-            >
-              <FiSend size={16} />
-              Request to Create
-            </button>
+            <div className="px-4 py-2.5 rounded-xl bg-amber-50 text-amber-700 text-sm font-medium">
+              Premium required to create events
+            </div>
           )}
           <button
             onClick={refetch}
@@ -235,9 +235,9 @@ const EventsPage = () => {
                         </div>
                       </div>
                       {isRegistered(event.id) && (
-                        <span className="flex items-center gap-1 text-emerald-600 text-xs font-medium">
+                        <span className={`flex items-center gap-1 text-xs font-medium ${getRegistration(event.id)?.status === 'pending' ? 'text-amber-600' : 'text-emerald-600'}`}>
                           <FiCheckCircle size={12} />
-                          Registered
+                          {getRegistration(event.id)?.status === 'pending' ? 'Pending' : 'Registered'}
                         </span>
                       )}
                     </div>
@@ -293,6 +293,12 @@ const EventsPage = () => {
                 <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border ${STATUS_COLORS[selectedEvent.status]}`}>
                   {selectedEvent.status}
                 </span>
+
+                {selectedEvent.approval_required && (
+                  <div className="rounded-xl bg-amber-50 text-amber-700 px-3 py-2 text-sm">
+                    This event requires organizer approval before access is confirmed.
+                  </div>
+                )}
 
                 <div className="space-y-3">
                   <div className="flex items-start gap-3">
@@ -365,14 +371,14 @@ const EventsPage = () => {
                     disabled={isRegistering}
                     className="w-full py-3 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-sm font-semibold transition disabled:opacity-50"
                   >
-                    {isRegistering ? 'Registering...' : 'Register Now'}
+                    {isRegistering ? 'Submitting...' : selectedEvent.approval_required ? 'Request Access' : 'Register Now'}
                   </button>
                 )}
 
                 {isRegistered(selectedEvent.id) && (
-                  <div className="flex items-center justify-center gap-2 w-full py-3 bg-emerald-50 text-emerald-700 rounded-xl text-sm font-medium">
+                  <div className={`flex items-center justify-center gap-2 w-full py-3 rounded-xl text-sm font-medium ${getRegistration(selectedEvent.id)?.status === 'pending' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>
                     <FiCheckCircle size={16} />
-                    You're registered!
+                    {getRegistration(selectedEvent.id)?.status === 'pending' ? 'Access request pending' : "You're registered!"}
                   </div>
                 )}
               </div>
@@ -420,6 +426,8 @@ const EventsPage = () => {
                 </div>
               </div>
               <span className={`text-xs font-semibold px-3 py-1.5 rounded-full ${reg.status === 'attended' ? 'bg-emerald-50 text-emerald-700' :
+                reg.status === 'confirmed' ? 'bg-emerald-50 text-emerald-700' :
+                reg.status === 'pending' ? 'bg-amber-50 text-amber-700' :
                 reg.status === 'cancelled' ? 'bg-red-50 text-red-600' :
                   'bg-orange-50 text-orange-700'
                 }`}>
@@ -429,9 +437,7 @@ const EventsPage = () => {
           ))}
         </div>
       )}
-      {showRequestModal && (
-        <EventRequestModal onClose={() => setShowRequestModal(false)} />
-      )}
+      {showCreateModal && <CreateEventModal onClose={() => setShowCreateModal(false)} />}
     </div>
   );
 };

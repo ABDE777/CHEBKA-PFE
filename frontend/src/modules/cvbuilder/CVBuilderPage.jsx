@@ -49,7 +49,7 @@ const DraggableItem = ({ item, type, onAdd }) => {
       case 'certificate': return item.title;
       case 'language': return item.languages?.name || item.language_name;
       case 'skill': return item.skills?.name || item.skill_name;
-      case 'soft-skill': return item.skill_name;
+      case 'soft-skill': return item.soft_skills?.name || item.skill_name || item.name;
       case 'project': return item.title;
       default: return 'Unknown';
     }
@@ -64,7 +64,7 @@ const DraggableItem = ({ item, type, onAdd }) => {
       case 'language': return item.proficiency_level;
       case 'skill': return `${item.proficiency_level} • ${item.years_of_experience || 0} yrs`;
       case 'soft-skill': return 'Soft Skill';
-      case 'project': return item.status;
+      case 'project': return item.url || 'Portfolio project';
       default: return '';
     }
   };
@@ -139,22 +139,20 @@ const CVBuilderPage = () => {
 
   const handleExport = async () => {
     try {
-      const cvData = { template: activeTemplate, items: cvItems.map(item => ({ type: item.type, data: item.data })), generatedAt: new Date().toISOString() };
-      try {
-        const result = await generateCV(cvData).unwrap();
-        if (result?.pdfUrl || result?.downloadUrl) { window.open(result.pdfUrl || result.downloadUrl, '_blank'); return; }
-      } catch (e) { console.log('Backend PDF not available, using JSON fallback'); }
-      const dataStr = JSON.stringify(cvData, null, 2);
-      const blob = new Blob([dataStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
+      const sections = cvItems.map((item) => ({ type: item.type, data: item.data }));
+      const cvData = { template: activeTemplate, sections, items: sections, generatedAt: new Date().toISOString() };
+      const result = await generateCV(cvData).unwrap();
       const link = document.createElement('a');
-      link.href = url;
-      link.download = `cv-${activeTemplate}-${Date.now()}.json`;
+      link.href = result.downloadUrl;
+      link.download = result.filename || `cv-${activeTemplate}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    } catch (error) { console.error('Export failed:', error); alert('Failed to export CV'); }
+      URL.revokeObjectURL(result.downloadUrl);
+    } catch (error) {
+      console.error('Export failed:', error);
+      alert(error?.data?.message || 'Failed to export CV');
+    }
   };
 
   const handleClearAll = () => { if (window.confirm('Clear all items from your CV?')) setCvItems([]); };
@@ -209,11 +207,11 @@ const CVBuilderPage = () => {
         </div>
       );
       case 'skill': return <span className="inline-block px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-sm mr-2 mb-2">{data.skills?.name || data.skill_name}</span>;
-      case 'soft-skill': return <span className="inline-block px-3 py-1 bg-orange-50 text-orange-700 rounded-full text-sm mr-2 mb-2">{data.skill_name}</span>;
+      case 'soft-skill': return <span className="inline-block px-3 py-1 bg-orange-50 text-orange-700 rounded-full text-sm mr-2 mb-2">{data.soft_skills?.name || data.skill_name || data.name}</span>;
       case 'project': return (
         <div className="mb-4">
           <h4 className="font-semibold text-slate-900">{data.title}</h4>
-          {data.status && <span className="text-xs text-slate-500 uppercase">{data.status}</span>}
+          {data.url && <a href={data.url} target="_blank" rel="noreferrer" className="text-xs text-blue-600 hover:text-blue-700">View project</a>}
           {data.description && <p className="text-sm text-slate-600 mt-1">{data.description}</p>}
         </div>
       );
@@ -232,7 +230,7 @@ const CVBuilderPage = () => {
     <DndProvider backend={HTML5Backend}>
       <div className="min-h-screen bg-slate-50">
         <div className="bg-white border-b border-slate-200 px-6 py-4">
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="w-full flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-bold text-slate-900">Resume Builder</h1>
               <p className="text-slate-500 text-sm">Drag items from the left to build your custom resume</p>
@@ -253,7 +251,7 @@ const CVBuilderPage = () => {
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto p-6">
+        <div className="w-full p-4 sm:p-6">
           <div className="grid grid-cols-12 gap-6">
             {!previewMode && (
               <div className="col-span-4 space-y-4 max-h-[calc(100vh-180px)] overflow-y-auto pr-2">

@@ -52,6 +52,8 @@ export const apiSlice = createApi({
     'Document',
     'MyRegistrations',
     'EventRequests',
+    'JobRecommendation',
+    'CandidateRecommendation',
   ], // For Cache invalidation
   endpoints: () => ({}), // Endpoints will be injected from specific modules (e.g., jobSlice.js)
 });

@@ -40,19 +40,7 @@ export const processEmbeddings = async (documentId, text) => {
       embedding: `[${embeddings[index].join(',')}]` // Format as pgvector string
     }));
 
-    // Insert in batches to avoid query size limits
-    const BATCH_SIZE = 50;
-    for (let i = 0; i < chunkRecords.length; i += BATCH_SIZE) {
-      const batch = chunkRecords.slice(i, i + BATCH_SIZE);
-      await prisma.$executeRawUnsafe(
-        `INSERT INTO document_chunks (id, document_id, chunk_index, content, token_count, embedding, created_at)
-         VALUES ${batch.map(() => '(gen_random_uuid(), $1, $2, $3, $4, $5::vector, NOW())').join(', ')}
-         ON CONFLICT (document_id, chunk_index) DO UPDATE SET content = EXCLUDED.content, embedding = EXCLUDED.embedding`,
-        ...batch.flatMap(r => [r.document_id, r.chunk_index, r.content, r.token_count, r.embedding])
-      );
-    }
-
-    // Simpler approach: insert one by one using Prisma
+    // Insert one chunk at a time to keep the pgvector write path stable.
     for (const record of chunkRecords) {
       await prisma.$executeRaw`
         INSERT INTO document_chunks (id, document_id, chunk_index, content, token_count, embedding, created_at)

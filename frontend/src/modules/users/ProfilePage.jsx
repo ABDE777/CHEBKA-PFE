@@ -873,7 +873,7 @@ const ProfilePage = () => {
   );
 
   return (
-    <div className="max-w-4xl mx-auto pb-12">
+    <div className="w-full pb-12">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">My Profile</h1>
         <p className="text-slate-500 text-sm mt-1">Manage your professional profile.</p>

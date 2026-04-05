@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet, Link, Navigate } from 'react-router-dom';
+import { Outlet, Link, NavLink } from 'react-router-dom';
 import { FiHexagon } from 'react-icons/fi';
 import { doLogin, doLogout, isLoggedIn, getUsername } from '../config/keycloak';
 import { useKeycloakAuth } from '../components/KeycloakProvider';
 
-const PublicLayout = () => {
+const PublicLayout = ({ children }) => {
   const [authenticated, setAuthenticated] = useState(false);
   const [username, setUsername] = useState('');
   const { hasRole } = useKeycloakAuth();
@@ -26,6 +26,17 @@ const PublicLayout = () => {
 
   // Check if user is admin
   const isAdmin = hasRole && hasRole(['admin']);
+  const authenticatedUserLinks = [
+    { label: 'Home', to: '/' },
+    { label: 'Dashboard', to: '/dashboard' },
+    { label: 'Projects', to: '/projects' },
+    { label: 'Jobs', to: '/jobs' },
+    { label: 'Events', to: '/events' },
+    { label: 'Messages', to: '/messages' },
+    { label: 'Resume', to: '/resume' },
+    { label: 'Documents', to: '/documents' },
+    { label: 'Profile', to: '/profile' },
+  ];
 
   const handleLogout = () => {
     doLogout();
@@ -51,9 +62,25 @@ const PublicLayout = () => {
               <Link to="/about" className="text-slate-600 hover:text-blue-600 font-medium transition">About</Link>
             </>
           )}
-          {/* Regular authenticated users see dashboard link */}
+          {/* Regular authenticated users see the main user navigation */}
           {authenticated && !isAdmin && (
-            <Link to="/dashboard" className="text-slate-600 hover:text-blue-600 font-medium transition">Dashboard</Link>
+            <div className="flex items-center gap-2 max-w-[52vw] overflow-x-auto">
+              {authenticatedUserLinks.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) =>
+                    `px-3 py-2 rounded-full text-sm font-medium whitespace-nowrap transition ${
+                      isActive
+                        ? 'bg-blue-50 text-blue-600'
+                        : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50'
+                    }`
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+            </div>
           )}
         </div>
         <div className="flex items-center gap-4">
@@ -80,7 +107,7 @@ const PublicLayout = () => {
 
       {/* Main Content Body */}
       <main className="flex-1 w-full bg-slate-50">
-        <Outlet />
+        {children || <Outlet />}
       </main>
     </div>
   );

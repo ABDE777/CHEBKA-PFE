@@ -93,8 +93,8 @@ export const applicationIdParamsSchema = z.object({
 
 export const applyForJobBodySchema = z
   .object({
-    cover_letter: z.string().trim().max(10000).optional(),
-    coverLetter: z.string().trim().max(10000).optional(),
+    cover_letter: trimmedOptionalString(10000),
+    coverLetter: trimmedOptionalString(10000),
     resume_document_id: uuidSchema.optional(),
     resumeDocumentId: uuidSchema.optional(),
   })
