@@ -91,10 +91,17 @@ export const applicationIdParamsSchema = z.object({
   applicationId: uuidSchema,
 });
 
-export const applyForJobBodySchema = z.object({
-  cover_letter: z.string().trim().max(10000).optional(),
-  resume_document_id: uuidSchema.optional(),
-});
+export const applyForJobBodySchema = z
+  .object({
+    cover_letter: z.string().trim().max(10000).optional(),
+    coverLetter: z.string().trim().max(10000).optional(),
+    resume_document_id: uuidSchema.optional(),
+    resumeDocumentId: uuidSchema.optional(),
+  })
+  .transform((data) => ({
+    cover_letter: data.cover_letter ?? data.coverLetter,
+    resume_document_id: data.resume_document_id ?? data.resumeDocumentId,
+  }));
 
 export const updateApplicationStatusBodySchema = z.object({
   status: z.enum([

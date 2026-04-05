@@ -14,10 +14,26 @@ export const projectApiSlice = apiSlice.injectEndpoints({
       providesTags: (_r, _e, id) => [{ type: 'Project', id }],
     }),
 
+    // GET /api/v1/projects/:id/detail
+    getProjectDetail: builder.query({
+      query: (id) => `/projects/${id}/detail`,
+      providesTags: (_r, _e, id) => [{ type: 'Project', id }],
+    }),
+
     // POST /api/v1/projects  — Premium required
     createProject: builder.mutation({
       query: (body) => ({ url: '/projects', method: 'POST', body }),
       invalidatesTags: ['Project'],
+    }),
+
+    // POST /api/v1/projects/:id/join
+    joinProject: builder.mutation({
+      query: ({ projectId, message }) => ({
+        url: `/projects/${projectId}/join`,
+        method: 'POST',
+        body: { message },
+      }),
+      invalidatesTags: (_r, _e, { projectId }) => [{ type: 'Project', id: projectId }],
     }),
 
     // POST /api/v1/projects/:projectId/members
@@ -54,7 +70,9 @@ export const projectApiSlice = apiSlice.injectEndpoints({
 export const {
   useGetProjectsQuery,
   useGetProjectByIdQuery,
+  useGetProjectDetailQuery,
   useCreateProjectMutation,
+  useJoinProjectMutation,
   useAddMemberMutation,
   useToggleProjectLikeMutation,
   useCommentOnProjectMutation,

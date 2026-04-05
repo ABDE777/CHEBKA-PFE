@@ -24,6 +24,24 @@ export const userApiSlice = apiSlice.injectEndpoints({
       invalidatesTags: ['Profile', 'User'],
     }),
 
+    uploadAvatar: builder.mutation({
+      query: (formData) => ({
+        url: '/users/profile/avatar',
+        method: 'POST',
+        body: formData,
+      }),
+      invalidatesTags: ['Profile', 'User'],
+    }),
+
+    uploadBanner: builder.mutation({
+      query: (formData) => ({
+        url: '/users/profile/banner',
+        method: 'POST',
+        body: formData,
+      }),
+      invalidatesTags: ['Profile', 'User'],
+    }),
+
     // POST /api/v1/users/skills  — add a skill
     addSkill: builder.mutation({
       query: (body) => ({
@@ -187,6 +205,67 @@ export const userApiSlice = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ['SoftSkills', 'User'],
     }),
+
+    // === PORTFOLIO PROJECTS ===
+    getExternalProjects: builder.query({
+      query: () => '/users/external-projects',
+      providesTags: ['ExternalProjects'],
+    }),
+    addExternalProject: builder.mutation({
+      query: (body) => ({
+        url: '/users/external-projects',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['ExternalProjects', 'User', 'CVData'],
+    }),
+    updateExternalProject: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/users/external-projects/${id}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['ExternalProjects', 'User', 'CVData'],
+    }),
+    deleteExternalProject: builder.mutation({
+      query: (id) => ({
+        url: `/users/external-projects/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['ExternalProjects', 'User', 'CVData'],
+    }),
+
+    // === ACTIVITY FEED ===
+    getActivity: builder.query({
+      query: () => '/users/activity',
+      providesTags: ['Activity'],
+    }),
+    getJobApplications: builder.query({
+      query: () => '/users/applications',
+      providesTags: ['Applications'],
+    }),
+    getProjectRequests: builder.query({
+      query: () => '/users/project-requests',
+      providesTags: ['ProjectRequests'],
+    }),
+    getEventRegistrations: builder.query({
+      query: () => '/users/event-registrations',
+      providesTags: ['EventRegistrations'],
+    }),
+
+    // === CV BUILDER ===
+    getCVData: builder.query({
+      query: () => '/users/cv-data',
+      providesTags: ['CVData'],
+    }),
+    generateCV: builder.mutation({
+      query: (body) => ({
+        url: '/users/generate-cv',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['CVData'],
+    }),
   }),
 });
 
@@ -194,6 +273,8 @@ export const {
   useGetMeQuery,
   useGetProfileQuery,
   useUpdateProfileMutation,
+  useUploadAvatarMutation,
+  useUploadBannerMutation,
   useAddSkillMutation,
   useRemoveSkillMutation,
   useGetSkillsQuery,
@@ -223,4 +304,17 @@ export const {
   useGetSoftSkillsQuery,
   useAddSoftSkillMutation,
   useDeleteSoftSkillMutation,
+  // Portfolio Projects
+  useGetExternalProjectsQuery,
+  useAddExternalProjectMutation,
+  useUpdateExternalProjectMutation,
+  useDeleteExternalProjectMutation,
+  // Activity Feed
+  useGetActivityQuery,
+  useGetJobApplicationsQuery,
+  useGetProjectRequestsQuery,
+  useGetEventRegistrationsQuery,
+  // CV Builder
+  useGetCVDataQuery,
+  useGenerateCVMutation,
 } = userApiSlice;

@@ -1,27 +1,53 @@
 import prisma from '../../database/prisma.js';
 
+const organizerInclude = {
+  select: {
+    id: true,
+    username: true,
+    global_role: true,
+    subscription_tier: true,
+    profiles: true,
+  },
+};
+
+const eventInclude = {
+  companies: true,
+  users: organizerInclude,
+  event_images: true,
+  _count: {
+    select: {
+      event_registrations: true,
+    },
+  },
+};
+
 export const create = async (data) => {
-  return await prisma.events.create({
+  return prisma.events.create({
     data,
-    include: { companies: true, users: { select: { id: true, profiles: true } } }
+    include: eventInclude,
   });
 };
 
 export const findById = async (id) => {
-  return await prisma.events.findUnique({
+  return prisma.events.findUnique({
     where: { id },
-    include: {
-      companies: true,
-      users: { select: { id: true, profiles: true } },
-      event_images: true,
-      _count: { select: { event_registrations: true } }
-    }
+    include: eventInclude,
   });
 };
 
-export const findAll = async ({ skip = 0, take = 10, status }) => {
+export const findAll = async ({ skip = 0, take = 10, status, search }) => {
   const where = {
-    ...(status && { status })
+    deleted_at: null,
+    ...(status ? { status } : {}),
+    ...(search
+      ? {
+          OR: [
+            { title: { contains: search, mode: 'insensitive' } },
+            { description: { contains: search, mode: 'insensitive' } },
+            { city: { contains: search, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
   };
 
   const [items, total] = await Promise.all([
@@ -30,9 +56,9 @@ export const findAll = async ({ skip = 0, take = 10, status }) => {
       skip,
       take,
       orderBy: { start_date: 'asc' },
-      include: { companies: true, event_images: true }
+      include: eventInclude,
     }),
-    prisma.events.count({ where })
+    prisma.events.count({ where }),
   ]);
 
   return { items, total, skip, take };

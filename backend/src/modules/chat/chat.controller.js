@@ -1,4 +1,6 @@
 import * as chatService from './chat.service.js';
+import * as aiAssistantService from './aiAssistant.service.js';
+import * as ragService from './rag.service.js';
 import { syncUserWithDb } from '../users/user.service.js';
 
 export const getChatrooms = async (req, res) => {
@@ -46,5 +48,45 @@ export const startDirectChat = async (req, res) => {
   } catch (error) {
     console.error('Error creating direct chat:', error);
     res.status(500).json({ message: 'Error creating direct chat: ' + error.message });
+  }
+};
+
+export const chatWithAI = async (req, res) => {
+  const { message, documentIds } = req.body;
+  try {
+    const user = await syncUserWithDb(req.user);
+    
+    if (!message || message.trim().length === 0) {
+      return res.status(400).json({ message: 'Message cannot be empty' });
+    }
+
+    let chunks = await ragService.retrieveContext(message, user.id, {
+      limit: 6,
+      documentIds: Array.isArray(documentIds) ? documentIds : [],
+    });
+
+    if (!chunks.length) {
+      chunks = await ragService.getFallbackDocumentContext(user.id, {
+        limit: 3,
+        documentIds: Array.isArray(documentIds) ? documentIds : [],
+      });
+    }
+
+    const context = ragService.formatContextForPrompt(chunks);
+    const sources = ragService.extractSources(chunks);
+    const response = await aiAssistantService.processUserQuery(user.id, message, {
+      context,
+      documentIds: Array.isArray(documentIds) ? documentIds : [],
+      sources,
+    });
+    
+    res.json({
+      message: response,
+      sources,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error('Error in AI chat:', error);
+    res.status(500).json({ message: 'Error processing AI request: ' + error.message });
   }
 };

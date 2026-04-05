@@ -41,6 +41,22 @@ export const eventsApiSlice = apiSlice.injectEndpoints({
       query: () => '/events/registrations/me',
       providesTags: ['MyRegistrations'],
     }),
+
+    // POST /api/v1/events/requests - Submit event creation request
+    submitEventRequest: builder.mutation({
+      query: (body) => ({
+        url: '/events/requests',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['EventRequests'],
+    }),
+
+    // GET /api/v1/events/requests/me - Get my event creation requests
+    getMyEventRequests: builder.query({
+      query: () => '/events/requests/me',
+      providesTags: ['EventRequests'],
+    }),
   }),
 });
 
@@ -50,4 +66,6 @@ export const {
   useCreateEventMutation,
   useRegisterForEventMutation,
   useGetMyRegistrationsQuery,
+  useSubmitEventRequestMutation,
+  useGetMyEventRequestsQuery,
 } = eventsApiSlice;

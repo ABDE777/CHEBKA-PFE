@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getChatrooms, getMessages, startDirectChat } from './chat.controller.js';
+import { getChatrooms, getMessages, startDirectChat, chatWithAI } from './chat.controller.js';
 import { authenticate } from '../../middlewares/authenticate.js';
 
 const router = Router();
@@ -64,5 +64,27 @@ router.get('/:chatroomId/messages', authenticate, getMessages);
  *         description: Chatroom created or returned
  */
 router.post('/direct', authenticate, startDirectChat);
+
+/**
+ * @swagger
+ * /api/v1/chat/ai:
+ *   post:
+ *     summary: Chat with AI assistant based on resume documents
+ *     tags: [Chat]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               message: { type: 'string' }
+ *               documentIds: { type: 'array', items: { type: 'string' } }
+ *     responses:
+ *       200:
+ *         description: AI response with sources
+ */
+router.post('/ai', authenticate, chatWithAI);
 
 export default router;

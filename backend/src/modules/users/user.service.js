@@ -37,10 +37,79 @@ export const syncUserWithDb = async (userData) => {
   }
 };
 
+/**
+ * Get user's complete CV data for builder
+ */
+export const getUserCVData = async (userId) => {
+  const user = await prisma.users.findUnique({
+    where: { id: userId },
+    include: {
+      profiles: true,
+      user_skills: {
+        include: {
+          skills: true
+        }
+      },
+      experiences: true,
+      education: true,
+      certificates: true,
+      user_languages: {
+        include: {
+          languages: true
+        }
+      },
+      user_soft_skills: {
+        include: {
+          soft_skills: true
+        }
+      },
+      external_projects: true,
+      projects: {
+        where: { deleted_at: null }
+      }
+    }
+  });
+
+  if (!user) {
+    throw new Error('User not found');
+  }
+
+  return {
+    profile: user.profiles,
+    skills: user.user_skills,
+    softSkills: user.user_soft_skills,
+    experience: user.experiences,
+    education: user.education,
+    certificates: user.certificates,
+    languages: user.user_languages,
+    projects: user.external_projects,
+    collaborativeProjects: user.projects
+  };
+};
+
 export const updateUserProfile = async (userId, profileData) => {
+  const allowedFields = [
+    'first_name',
+    'last_name',
+    'headline',
+    'bio',
+    'avatar_url',
+    'banner_url',
+    'city',
+    'country',
+    'availability_status',
+    'github_url',
+    'linkedin_url',
+    'portfolio_url',
+  ];
+
+  const data = Object.fromEntries(
+    Object.entries(profileData).filter(([key, value]) => allowedFields.includes(key) && value !== undefined)
+  );
+
   return await prisma.profiles.update({
     where: { user_id: userId },
-    data: profileData,
+    data,
   });
 };
 
@@ -83,6 +152,9 @@ export const getUserById = async (id) => {
       profiles: true,
       user_skills: {
         include: { skills: true },
+      },
+      user_soft_skills: {
+        include: { soft_skills: true },
       },
     },
   });

@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { createProject, getProjects, getProjectById, addMember } from './project.controller.js';
+import { createProject, getProjects, getProjectById, addMember, getProjectDetail, joinProject } from './project.controller.js';
 import { authenticate } from '../../middlewares/authenticate.js';
-import { requireTier } from '../../middlewares/tier.middleware.js';
+import requirePremiumOrRole from '../../middlewares/requirePremiumOrRole.js';
 
 const router = Router();
 
@@ -40,7 +40,7 @@ router.get('/', getProjects);
  *       201:
  *         description: Project created successfully
  */
-router.post('/', authenticate, createProject);
+router.post('/', authenticate, requirePremiumOrRole('company_rep', 'admin'), createProject);
 
 /**
  * @swagger
@@ -84,5 +84,46 @@ router.get('/:id', getProjectById);
  *         description: Member added successfully
  */
 router.post('/:projectId/members', authenticate, addMember);
+
+/**
+ * @swagger
+ * /api/v1/projects/{id}/detail:
+ *   get:
+ *     summary: Get detailed project information with members, skills, progress
+ *     tags: [Projects]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: 'string' }
+ *     responses:
+ *       200:
+ *         description: Detailed project information
+ */
+router.get('/:id/detail', authenticate, getProjectDetail);
+
+/**
+ * @swagger
+ * /api/v1/projects/{id}/join:
+ *   post:
+ *     summary: Request to join a project
+ *     tags: [Projects]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: 'string' }
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               message: { type: 'string' }
+ *     responses:
+ *       201:
+ *         description: Join request sent successfully
+ */
+router.post('/:id/join', authenticate, joinProject);
 
 export default router;

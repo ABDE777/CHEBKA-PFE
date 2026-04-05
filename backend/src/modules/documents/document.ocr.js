@@ -2,7 +2,9 @@ import fs from 'fs';
 import Tesseract from 'tesseract.js';
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const pdfParse = require('pdf-parse');
+const pdfParseModule = require('pdf-parse');
+// pdf-parse exports PDFParse method, not a default function
+const pdfParse = pdfParseModule.PDFParse || pdfParseModule.default || pdfParseModule;
 
 /**
  * Extracts text from an image (PNG, JPEG, etc.) using Tesseract.js
@@ -34,7 +36,7 @@ export const extractTextFromPDF = async (filePath) => {
       throw new Error('PDF parsing library not loaded correctly');
     }
     
-    const data = await pdfParse(dataBuffer);
+    const data = await new pdfParse(dataBuffer);
     
     if (!data || !data.text) {
       throw new Error('PDF parsed but no text extracted');

@@ -4,9 +4,12 @@ import ProtectedRoute from './components/ProtectedRoute';
 import PublicLayout from './layouts/PublicLayout';
 import MainLayout from './layouts/MainLayout';
 import ProfilePage from './modules/users/ProfilePage';
+import DashboardPage from './modules/dashboard/DashboardPage';
+import ResumePage from './modules/resume/ResumePage';
 import FeedPage from './modules/feed/FeedPage';
 import JobsPage from './modules/jobs/JobsPage';
 import ProjectsPage from './modules/projects/ProjectsPage';
+import ProjectDetailPage from './modules/projects/ProjectDetailPage';
 import DocumentsPage from './modules/documents/DocumentsPage';
 import LandingPage from './pages/LandingPage';
 import AboutPage from './pages/AboutPage';
@@ -42,13 +45,15 @@ function App() {
         <Route element={<ProtectedRoute allowedRoles={['student', 'teacher', 'company_rep', 'user']} redirectTo="/unauthorized" />}>
           <Route path="/dashboard" element={<MainLayout />}>
 
-            {/* Redirect /dashboard strictly to /dashboard/feed for regular users */}
-            <Route index element={<Navigate to="/dashboard/feed" replace />} />
+            {/* Redirect /dashboard strictly to DashboardPage for regular users */}
+            <Route index element={<DashboardPage />} />
 
             <Route path="feed" element={<FeedPage />} />
             <Route path="projects" element={<ProjectsPage />} />
+            <Route path="projects/:id" element={<ProjectDetailPage />} />
             <Route path="jobs" element={<JobsPage />} />
             <Route path="documents" element={<DocumentsPage />} />
+            <Route path="resume" element={<ResumePage />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="events" element={<EventsPage />} />
             <Route path="chat" element={<ChatPage />} />

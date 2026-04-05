@@ -5,7 +5,15 @@ import { getExperience, addExperience, updateExperience, deleteExperience } from
 import { getCertificates, addCertificate, updateCertificate, deleteCertificate } from './certificate.controller.js';
 import { getUserLanguages, addLanguage, updateLanguage, removeLanguage, getAllLanguages } from './language.controller.js';
 import { getSoftSkills, addSoftSkill, removeSoftSkill } from './softskill.controller.js';
+import {
+  getExternalProjects,
+  addExternalProject,
+  updateExternalProject,
+  deleteExternalProject,
+} from './externalProject.controller.js';
 import { uploadAvatar, uploadBanner } from './profile.controller.js';
+import { getUserActivity, getUserJobApplications, getUserProjectRequests, getUserEventRegistrations } from './activity.controller.js';
+import { getCVData, generateCV } from './cv.controller.js';
 import { authenticate } from '../../middlewares/authenticate.js';
 import uploadProfileImage from '../../middlewares/uploadProfileImage.js';
 
@@ -605,5 +613,155 @@ router.post('/soft-skills', addSoftSkill);
  *         description: Soft skill removed
  */
 router.delete('/soft-skills/:id', removeSoftSkill);
+
+/**
+ * @swagger
+ * /api/v1/users/external-projects:
+ *   get:
+ *     summary: Get user's portfolio projects
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of portfolio projects
+ */
+router.get('/external-projects', getExternalProjects);
+
+/**
+ * @swagger
+ * /api/v1/users/external-projects:
+ *   post:
+ *     summary: Add a portfolio project to the user profile
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Portfolio project created
+ */
+router.post('/external-projects', addExternalProject);
+
+/**
+ * @swagger
+ * /api/v1/users/external-projects/{id}:
+ *   patch:
+ *     summary: Update a portfolio project
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Portfolio project updated
+ */
+router.patch('/external-projects/:id', updateExternalProject);
+
+/**
+ * @swagger
+ * /api/v1/users/external-projects/{id}:
+ *   delete:
+ *     summary: Delete a portfolio project
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Portfolio project deleted
+ */
+router.delete('/external-projects/:id', deleteExternalProject);
+
+// === ACTIVITY FEED ===
+/**
+ * @swagger
+ * /api/v1/users/activity:
+ *   get:
+ *     summary: Get user's complete activity feed
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Activity feed with job applications, event registrations, project memberships, and notifications
+ */
+router.get('/activity', getUserActivity);
+
+/**
+ * @swagger
+ * /api/v1/users/applications:
+ *   get:
+ *     summary: Get user's job applications
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of user's job applications
+ */
+router.get('/applications', getUserJobApplications);
+
+/**
+ * @swagger
+ * /api/v1/users/project-requests:
+ *   get:
+ *     summary: Get user's project requests/memberships
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of user's project memberships and requests
+ */
+router.get('/project-requests', getUserProjectRequests);
+
+/**
+ * @swagger
+ * /api/v1/users/event-registrations:
+ *   get:
+ *     summary: Get user's event registrations
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of user's event registrations
+ */
+router.get('/event-registrations', getUserEventRegistrations);
+
+// === CV BUILDER ===
+/**
+ * @swagger
+ * /api/v1/users/cv-data:
+ *   get:
+ *     summary: Get user's CV data for builder
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: User's complete CV data including profile, experience, education, skills, etc.
+ */
+router.get('/cv-data', getCVData);
+
+/**
+ * @swagger
+ * /api/v1/users/generate-cv:
+ *   post:
+ *     summary: Generate CV PDF from user data
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               template: { type: 'string' }
+ *               sections: { type: 'array' }
+ *     responses:
+ *       200:
+ *         description: CV PDF generated successfully
+ */
+router.post('/generate-cv', generateCV);
 
 export default router;

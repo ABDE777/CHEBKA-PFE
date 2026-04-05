@@ -18,11 +18,14 @@ import {
   useUpdateLanguageMutation,
   useDeleteLanguageMutation,
   useGetAllLanguagesQuery,
+  useGetSoftSkillsQuery,
+  useAddSoftSkillMutation,
+  useDeleteSoftSkillMutation,
+  useGetExternalProjectsQuery,
+  useAddExternalProjectMutation,
+  useUpdateExternalProjectMutation,
+  useDeleteExternalProjectMutation,
 } from './userApiSlice';
-import {
-  useGetProjectsQuery,
-  useCreateProjectMutation,
-} from '../projects/projectApiSlice';
 import ProfileHeader from './components/ProfileHeader';
 import SkillsSection from './components/SkillsSection';
 import {
@@ -32,7 +35,8 @@ import {
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: FiStar },
-  { id: 'skills', label: 'Skills', icon: FiStar },
+  { id: 'skills', label: 'Technical Skills', icon: FiStar },
+  { id: 'soft-skills', label: 'Soft Skills', icon: FiUser },
   { id: 'education', label: 'Education', icon: FiBookOpen },
   { id: 'experience', label: 'Experience', icon: FiBriefcase },
   { id: 'certificates', label: 'Certificates', icon: FiAward },
@@ -48,7 +52,8 @@ const ProfilePage = () => {
   const { data: certificates, isLoading: certLoading } = useGetCertificatesQuery();
   const { data: languages, isLoading: langLoading } = useGetLanguagesQuery();
   const { data: allLanguages } = useGetAllLanguagesQuery();
-  const { data: projects, isLoading: projLoading } = useGetProjectsQuery();
+  const { data: projects = [], isLoading: projLoading } = useGetExternalProjectsQuery();
+  const { data: softSkills, isLoading: softLoading } = useGetSoftSkillsQuery();
 
   const [addEducation] = useAddEducationMutation();
   const [updateEducation] = useUpdateEducationMutation();
@@ -62,7 +67,11 @@ const ProfilePage = () => {
   const [addLanguage] = useAddLanguageMutation();
   const [updateLanguage] = useUpdateLanguageMutation();
   const [deleteLanguage] = useDeleteLanguageMutation();
-  const [createProject] = useCreateProjectMutation();
+  const [addSoftSkill] = useAddSoftSkillMutation();
+  const [deleteSoftSkill] = useDeleteSoftSkillMutation();
+  const [addExternalProject] = useAddExternalProjectMutation();
+  const [updateExternalProject] = useUpdateExternalProjectMutation();
+  const [deleteExternalProject] = useDeleteExternalProjectMutation();
 
   const [showForm, setShowForm] = useState(null);
   const [editingId, setEditingId] = useState(null);
@@ -126,7 +135,14 @@ const ProfilePage = () => {
           }
           break;
         case 'project':
-          await createProject(formData).unwrap();
+          if (editingId) {
+            await updateExternalProject({ id: editingId, ...formData }).unwrap();
+          } else {
+            await addExternalProject(formData).unwrap();
+          }
+          break;
+        case 'soft-skill':
+          await addSoftSkill({ skill_name: formData.skill_name }).unwrap();
           break;
       }
       setShowForm(null);
@@ -142,13 +158,14 @@ const ProfilePage = () => {
       <ProfileHeader user={user} profile={profile} />
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-5 gap-4">
+      <div className="grid grid-cols-6 gap-4">
         {[
           { label: 'Education', count: education?.length || 0, icon: FiBookOpen, color: 'bg-indigo-50 text-indigo-600' },
           { label: 'Experience', count: experience?.length || 0, icon: FiBriefcase, color: 'bg-blue-50 text-blue-600' },
           { label: 'Certificates', count: certificates?.length || 0, icon: FiAward, color: 'bg-amber-50 text-amber-600' },
           { label: 'Projects', count: projects?.length || 0, icon: FiFolder, color: 'bg-emerald-50 text-emerald-600' },
           { label: 'Languages', count: languages?.length || 0, icon: FiGlobe, color: 'bg-violet-50 text-violet-600' },
+          { label: 'Soft Skills', count: softSkills?.length || 0, icon: FiStar, color: 'bg-orange-50 text-orange-600' },
         ].map((stat) => (
           <div key={stat.label} className={`${stat.color} rounded-xl p-4 text-center border border-slate-200`}>
             <stat.icon size={24} className="mx-auto mb-2" />
@@ -199,6 +216,21 @@ const ProfilePage = () => {
 
         {/* Right - Projects & Certificates */}
         <div className="space-y-4">
+          {softSkills?.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 p-5">
+              <h3 className="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <FiStar className="text-orange-600" /> Soft Skills
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {softSkills?.slice(0, 4).map((skill) => (
+                  <span key={skill.id} className="px-3 py-1 bg-orange-50 text-orange-700 rounded-full text-sm font-medium">
+                    {skill.soft_skills?.name || skill.skill_name || skill.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {projects?.length > 0 && (
             <div className="bg-white rounded-xl border border-slate-200 p-5">
               <h3 className="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
@@ -209,7 +241,7 @@ const ProfilePage = () => {
                   <div key={proj.id} className="p-3 bg-slate-50 rounded-lg">
                     <div className="flex justify-between items-start">
                       <h4 className="font-semibold text-slate-800">{proj.title}</h4>
-                      <span className={`text-xs px-2 py-0.5 rounded ${proj.status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>{proj.status}</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-700">Portfolio</span>
                     </div>
                     <p className="text-slate-600 text-sm line-clamp-2">{proj.description}</p>
                   </div>
@@ -375,8 +407,8 @@ const ProfilePage = () => {
                   <div key={proj.id} className="p-3 bg-slate-50 rounded-lg">
                     <h4 className="font-semibold text-slate-800">{proj.title}</h4>
                     <p className="text-slate-600 text-sm line-clamp-2">{proj.description}</p>
-                    <span className={`inline-block px-2 py-1 text-xs rounded mt-2 ${proj.status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
-                      {proj.status}
+                    <span className="inline-block px-2 py-1 text-xs rounded mt-2 bg-blue-100 text-blue-700">
+                      Portfolio
                     </span>
                   </div>
                 ))}
@@ -705,8 +737,17 @@ const ProfilePage = () => {
   const renderProjects = () => (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="text-xl font-bold text-slate-800">Projects</h2>
-        <button onClick={() => setShowForm('project')} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"><FiPlus size={18} /> Add Project</button>
+        <h2 className="text-xl font-bold text-slate-800">Portfolio Projects</h2>
+        <button
+          onClick={() => {
+            setEditingId(null);
+            setFormData({});
+            setShowForm('project');
+          }}
+          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+        >
+          <FiPlus size={18} /> Add Project
+        </button>
       </div>
       {showForm === 'project' && (
         <div className="bg-white rounded-xl border border-slate-200 p-6">
@@ -716,46 +757,114 @@ const ProfilePage = () => {
           </div>
           <div className="grid grid-cols-2 gap-4 mb-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
-              <select className="w-full px-4 py-2 border rounded-lg" value={formData.status || 'draft'} onChange={(e) => setFormData({ ...formData, status: e.target.value })}>
-                <option value="draft">Draft</option>
-                <option value="active">Active</option>
-                <option value="paused">Paused</option>
-                <option value="completed">Completed</option>
-                <option value="archived">Archived</option>
-              </select>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Project URL</label>
+              <input type="url" placeholder="https://github.com/your-project" className="w-full px-4 py-2 border rounded-lg" value={formData.url || ''} onChange={(e) => setFormData({ ...formData, url: e.target.value })} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Visibility</label>
-              <select className="w-full px-4 py-2 border rounded-lg" value={formData.visibility || 'public'} onChange={(e) => setFormData({ ...formData, visibility: e.target.value })}>
-                <option value="public">Public</option>
-                <option value="private">Private</option>
-                <option value="company_only">Company Only</option>
-              </select>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Start Date</label>
+              <input type="date" className="w-full px-4 py-2 border rounded-lg" value={formData.started_at || ''} onChange={(e) => setFormData({ ...formData, started_at: e.target.value })} />
             </div>
+          </div>
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-slate-700 mb-1">End Date</label>
+            <input type="date" className="w-full px-4 py-2 border rounded-lg" value={formData.ended_at || ''} onChange={(e) => setFormData({ ...formData, ended_at: e.target.value })} />
           </div>
           <div className="mb-4">
             <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
             <textarea placeholder="Describe your project, technologies used, and your role..." className="w-full px-4 py-2 border rounded-lg" rows={4} value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
           </div>
           <div className="flex gap-3">
-            <button onClick={() => handleSubmit('project')} className="px-4 py-2 bg-green-600 text-white rounded-lg flex items-center gap-2"><FiCheck size={18} /> Save</button>
-            <button onClick={() => { setShowForm(null); setFormData({}); }} className="px-4 py-2 bg-slate-200 rounded-lg flex items-center gap-2"><FiX size={18} /> Cancel</button>
+            <button onClick={() => handleSubmit('project')} className="px-4 py-2 bg-green-600 text-white rounded-lg flex items-center gap-2"><FiCheck size={18} /> {editingId ? 'Update' : 'Save'}</button>
+            <button onClick={() => { setShowForm(null); setEditingId(null); setFormData({}); }} className="px-4 py-2 bg-slate-200 rounded-lg flex items-center gap-2"><FiX size={18} /> Cancel</button>
           </div>
         </div>
       )}
       {projLoading ? <div className="flex justify-center py-8"><FiLoader className="animate-spin" size={24} /></div> : (
         <div className="grid grid-cols-2 gap-4">
           {projects?.map((proj) => (
-            <div key={proj.id} className="bg-white rounded-xl border border-slate-200 p-5">
+            <div key={proj.id} className="bg-white rounded-xl border border-slate-200 p-5 flex justify-between gap-4">
               <div>
                 <h3 className="font-semibold">{proj.title}</h3>
-                <div className="flex gap-2 mt-2">
-                  <span className={`inline-block px-2 py-1 text-xs rounded ${proj.status === 'completed' ? 'bg-green-100 text-green-700' : proj.status === 'active' ? 'bg-blue-100 text-blue-700' : proj.status === 'paused' ? 'bg-yellow-100 text-yellow-700' : 'bg-slate-100 text-slate-700'}`}>{proj.status}</span>
-                  <span className="inline-block px-2 py-1 text-xs rounded bg-slate-100 text-slate-600">{proj.visibility}</span>
-                </div>
+                {(proj.started_at || proj.ended_at) && (
+                  <p className="text-xs text-slate-400 mt-1">
+                    {proj.started_at?.substring(0, 10) || 'N/A'} {proj.ended_at ? `- ${proj.ended_at.substring(0, 10)}` : '- Present'}
+                  </p>
+                )}
                 {proj.description && <p className="text-sm text-slate-600 mt-2 line-clamp-2">{proj.description}</p>}
+                {proj.url && (
+                  <a href={proj.url} target="_blank" rel="noreferrer" className="inline-flex mt-3 text-sm text-blue-600 hover:text-blue-700">
+                    View project
+                  </a>
+                )}
               </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    setEditingId(proj.id);
+                    setFormData({
+                      title: proj.title,
+                      description: proj.description || '',
+                      url: proj.url || '',
+                      started_at: proj.started_at?.substring(0, 10) || '',
+                      ended_at: proj.ended_at?.substring(0, 10) || '',
+                    });
+                    setShowForm('project');
+                  }}
+                  className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg"
+                >
+                  <FiEdit2 size={18} />
+                </button>
+                <button onClick={() => deleteExternalProject(proj.id)} className="p-2 text-red-500 hover:bg-red-50 rounded-lg"><FiTrash2 size={18} /></button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  const renderSoftSkills = () => (
+    <div className="space-y-4">
+      <div className="flex justify-between items-center">
+        <h2 className="text-xl font-bold text-slate-800">Soft Skills</h2>
+        <button onClick={() => setShowForm('soft-skill')} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"><FiPlus size={18} /> Add</button>
+      </div>
+      {showForm === 'soft-skill' && (
+        <div className="bg-white rounded-xl border border-slate-200 p-6">
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-slate-700 mb-1">Skill Name *</label>
+            <input
+              type="text"
+              placeholder="e.g., Leadership, Communication, Teamwork"
+              className="w-full px-4 py-2 border rounded-lg"
+              value={formData.skill_name || ''}
+              onChange={(e) => setFormData({ ...formData, skill_name: e.target.value })}
+              required
+            />
+          </div>
+          <div className="flex gap-3">
+            <button onClick={() => handleSubmit('soft-skill')} className="px-4 py-2 bg-green-600 text-white rounded-lg flex items-center gap-2"><FiCheck size={18} /> Save</button>
+            <button onClick={() => { setShowForm(null); setFormData({}); }} className="px-4 py-2 bg-slate-200 rounded-lg flex items-center gap-2"><FiX size={18} /> Cancel</button>
+          </div>
+        </div>
+      )}
+      {softLoading ? (
+        <div className="flex justify-center py-8"><FiLoader className="animate-spin" size={24} /></div>
+      ) : (
+        <div className="flex flex-wrap gap-3">
+          {softSkills?.length === 0 && (
+            <p className="text-slate-400 text-sm italic">No soft skills added yet. Click "Add" to get started.</p>
+          )}
+          {softSkills?.map((skill) => (
+            <div key={skill.id} className="bg-white rounded-xl border border-slate-200 px-4 py-3 flex items-center gap-3">
+              <FiStar className="text-orange-500" size={18} />
+              <span className="font-medium text-slate-700">{skill.soft_skills?.name || skill.skill_name || skill.name}</span>
+              <button
+                onClick={() => deleteSoftSkill(skill.id)}
+                className="ml-2 p-1 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded transition"
+              >
+                <FiTrash2 size={16} />
+              </button>
             </div>
           ))}
         </div>
@@ -779,6 +888,7 @@ const ProfilePage = () => {
       <div className="min-h-[400px]">
         {activeTab === 'overview' && renderOverview()}
         {activeTab === 'skills' && <SkillsSection skills={skills} />}
+        {activeTab === 'soft-skills' && renderSoftSkills()}
         {activeTab === 'education' && renderEducation()}
         {activeTab === 'experience' && renderExperience()}
         {activeTab === 'certificates' && renderCertificates()}

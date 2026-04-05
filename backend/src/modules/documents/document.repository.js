@@ -17,6 +17,13 @@ export const findByUserId = async (userId) => {
   });
 };
 
+export const update = async (id, data) => {
+  return await prisma.documents.update({
+    where: { id },
+    data
+  });
+};
+
 export const remove = async (id) => {
   return await prisma.documents.delete({
     where: { id }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useGetProjectsQuery } from './projectApiSlice';
 import { useGetMeQuery } from '../users/userApiSlice';
+import { useKeycloakAuth } from '../../components/KeycloakProvider';
 import ProjectBoardCard from './components/ProjectBoardCard';
 import CreateProjectModal from './components/CreateProjectModal';
 import { FiBriefcase, FiSearch, FiPlus, FiRefreshCw, FiFilter } from 'react-icons/fi';
@@ -14,7 +15,10 @@ const ProjectsPage = () => {
 
   const { data: projects = [], isLoading, isError, refetch, isFetching } = useGetProjectsQuery({ search });
   const { data: me } = useGetMeQuery();
-  const isPremium = me?.subscription_tier === 'premium';
+  const { hasRole } = useKeycloakAuth();
+
+  // Allow creation for premium users OR company_rep role
+  const isPremium = me?.subscription_tier === 'premium' || hasRole(['company_rep', 'admin']);
 
   const filtered = projects.filter((p) =>
     visibilityFilter === 'all' || p.visibility === visibilityFilter
@@ -69,11 +73,10 @@ const ProjectsPage = () => {
             <button
               key={f}
               onClick={() => setVisibilityFilter(f)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium capitalize transition-all ${
-                visibilityFilter === f
+              className={`px-4 py-2 rounded-lg text-sm font-medium capitalize transition-all ${visibilityFilter === f
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-500 hover:text-slate-700'
-              }`}
+                }`}
             >
               {f}
             </button>

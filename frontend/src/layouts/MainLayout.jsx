@@ -12,16 +12,15 @@ const MainLayout = () => {
   // Check if user has admin role
   const isAdmin = hasRole && hasRole(['admin']);
 
-  // Debug role info (remove in production)
-  console.log('MainLayout - User roles:', roles);
-  console.log('MainLayout - Is Admin:', isAdmin);
-
   const regularMenuItems = [
+    { name: 'Dashboard', icon: <FiHome />, path: '/dashboard' },
     { name: 'Feed', icon: <FiHome />, path: '/dashboard/feed' },
     { name: 'Projects', icon: <FiBriefcase />, path: '/dashboard/projects' },
     { name: 'Jobs', icon: <FiUsers />, path: '/dashboard/jobs' },
     { name: 'Events', icon: <FiCalendar />, path: '/dashboard/events' },
     { name: 'Chat', icon: <FiMessageSquare />, path: '/dashboard/chat' },
+    { name: 'Resume', icon: <FiFileText />, path: '/dashboard/resume' },
+    { name: 'CV Builder', icon: <FiFileText />, path: '/dashboard/cv-builder' },
     { name: 'Recommendations', icon: <FiZap />, path: '/dashboard/recommendations' },
     { name: 'Search', icon: <FiSearch />, path: '/dashboard/search' },
     { name: 'Companies', icon: <FiGlobe />, path: '/dashboard/companies' },
@@ -117,7 +116,7 @@ const MainLayout = () => {
               </div>
               <div className="hidden md:block">
                 <p className="text-sm font-semibold text-slate-800">{username || 'User'}</p>
-                <p className="text-xs text-slate-500">{isAdmin ? 'Administrator' : 'Premium User'}</p>
+                <p className="text-xs text-slate-500">{isAdmin ? 'Administrator' : 'User Workspace'}</p>
               </div>
             </div>
           </div>

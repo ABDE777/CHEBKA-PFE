@@ -1,42 +1,110 @@
+import { Prisma } from '@prisma/client';
 import prisma from '../../database/prisma.js';
 import { generateEmbedding } from '../documents/document.matching.js';
 
-/**
- * Retrieves relevant document chunks for a given query and user
- * This is the CORE of the RAG (Retrieval-Augmented Generation) system.
- * @param {string} query - The user's question or search term
- * @param {string} userId - ID of the user requesting info (data isolation)
- * @param {number} limit - Number of context chunks to retrieve
- */
-export const retrieveContext = async (query, userId, limit = 5) => {
+const normalizeOptions = (options) => {
+  if (typeof options === 'number') {
+    return { limit: options, documentIds: [] };
+  }
+
+  return {
+    limit: options?.limit || 5,
+    documentIds: options?.documentIds || [],
+  };
+};
+
+const buildDocumentFilter = (documentIds) =>
+  documentIds.length
+    ? Prisma.sql`AND d.id IN (${Prisma.join(documentIds.map((id) => Prisma.sql`${id}::uuid`))})`
+    : Prisma.empty;
+
+export const retrieveContext = async (query, userId, options = {}) => {
+  const { limit, documentIds } = normalizeOptions(options);
+
   try {
     const queryEmbedding = await generateEmbedding(query);
+    const documentFilter = buildDocumentFilter(documentIds);
 
-    // native pgvector query using <=> (cosine distance)
-    // We filter by owner_user_id to ensure zero data leakage between users
     const chunks = await prisma.$queryRaw`
-      SELECT dc.content, 1 - (dc.embedding <=> ${queryEmbedding}::vector) as similarity
+      SELECT
+        dc.document_id,
+        d.original_filename,
+        dc.content,
+        1 - (dc.embedding <=> ${queryEmbedding}::vector) AS similarity
       FROM document_chunks dc
       JOIN documents d ON d.id = dc.document_id
       WHERE d.owner_user_id = ${userId}
+      ${documentFilter}
       ORDER BY dc.embedding <=> ${queryEmbedding}::vector
       LIMIT ${limit}
     `;
 
     return chunks;
   } catch (error) {
-    console.error('RAG Retrieval error:', error);
-    throw new Error('Failed to retrieve context for RAG');
+    console.error('RAG retrieval error:', error);
+    return [];
   }
 };
 
-/**
- * Formats retrieved chunks into a single context string for an LLM prompt
- */
+export const getFallbackDocumentContext = async (userId, options = {}) => {
+  const { limit, documentIds } = normalizeOptions(options);
+
+  const documents = await prisma.documents.findMany({
+    where: {
+      owner_user_id: userId,
+      parse_status: 'completed',
+      extracted_text: {
+        not: null,
+      },
+      ...(documentIds.length ? { id: { in: documentIds } } : {}),
+    },
+    select: {
+      id: true,
+      original_filename: true,
+      extracted_text: true,
+      updated_at: true,
+    },
+    orderBy: {
+      updated_at: 'desc',
+    },
+    take: limit,
+  });
+
+  return documents.map((document) => ({
+    document_id: document.id,
+    original_filename: document.original_filename,
+    similarity: 0,
+    content: document.extracted_text?.slice(0, 1200) || '',
+  }));
+};
+
 export const formatContextForPrompt = (chunks) => {
-  if (!chunks || chunks.length === 0) return "Aucun document pertinent trouvé pour cette requête.";
-  
+  if (!chunks || chunks.length === 0) {
+    return '';
+  }
+
   return chunks
-    .map((c, i) => `[Document fragment #${i+1} (Score: ${Math.round(c.similarity * 100)}%)]: ${c.content}`)
+    .map((chunk, index) => {
+      const similarity = typeof chunk.similarity === 'number' ? ` (${Math.round(chunk.similarity * 100)}%)` : '';
+      return `[Source ${index + 1}: ${chunk.original_filename || 'document'}${similarity}]\n${chunk.content}`;
+    })
     .join('\n\n');
+};
+
+export const extractSources = (chunks) => {
+  const seen = new Set();
+
+  return (chunks || []).reduce((sources, chunk) => {
+    if (!chunk?.document_id || seen.has(chunk.document_id)) {
+      return sources;
+    }
+
+    seen.add(chunk.document_id);
+    sources.push({
+      documentId: chunk.document_id,
+      filename: chunk.original_filename || 'document',
+      similarity: typeof chunk.similarity === 'number' ? Number(chunk.similarity) : null,
+    });
+    return sources;
+  }, []);
 };

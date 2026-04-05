@@ -1,374 +1,436 @@
-import React, { useState } from 'react';
-import { useKeycloakAuth } from '../../components/KeycloakProvider';
+import React, { useState, useCallback } from 'react';
+import { DndProvider, useDrag, useDrop } from 'react-dnd';
+import { HTML5Backend } from 'react-dnd-html5-backend';
 import {
-  FiDownload, FiPlus, FiTrash2, FiMove, FiUser, FiBriefcase,
-  FiAward, FiGlobe, FiMail, FiPhone, FiMapPin,
-  FiLinkedin, FiGithub, FiFileText, FiEye, FiEyeOff, FiBook
-} from 'react-icons/fi';
+  useGetMeQuery,
+  useGetExperienceQuery,
+  useGetEducationQuery,
+  useGetCertificatesQuery,
+  useGetLanguagesQuery,
+  useGetSoftSkillsQuery,
+  useGetExternalProjectsQuery,
+  useGenerateCVMutation,
+} from '../users/userApiSlice';
+import { FiDownload, FiTrash2, FiUser, FiBriefcase, FiBookOpen, FiAward, FiGlobe, FiStar, FiFolder, FiPlus, FiX, FiEye, FiEyeOff, FiMove, FiLoader } from 'react-icons/fi';
 import { format } from 'date-fns';
 
-const CVBuilderPage = () => {
-  const { user } = useKeycloakAuth();
-  const [activeTemplate, setActiveTemplate] = useState('modern');
-  const [previewMode, setPreviewMode] = useState(false);
+const ItemTypes = { CV_ITEM: 'cv_item' };
 
-  // CV Sections with drag and drop
-  const [sections, setSections] = useState([
-    { id: 'profile', title: 'Profile', type: 'profile', visible: true, order: 1 },
-    { id: 'experience', title: 'Experience', type: 'experience', visible: true, order: 2 },
-    { id: 'education', title: 'Education', type: 'education', visible: true, order: 3 },
-    { id: 'skills', title: 'Skills', type: 'skills', visible: true, order: 4 },
-    { id: 'certificates', title: 'Certificates', type: 'certificates', visible: true, order: 5 },
-    { id: 'languages', title: 'Languages', type: 'languages', visible: true, order: 6 },
-    { id: 'projects', title: 'Projects', type: 'projects', visible: false, order: 7 },
-  ]);
+const TEMPLATES = {
+  modern: { name: 'Modern', primary: 'blue' },
+  classic: { name: 'Classic', primary: 'slate' },
+  creative: { name: 'Creative', primary: 'violet' },
+  minimal: { name: 'Minimal', primary: 'emerald' },
+};
 
-  const [draggedItem, setDraggedItem] = useState(null);
+const DraggableItem = ({ item, type, onAdd }) => {
+  const [{ isDragging }, drag] = useDrag(() => ({
+    type: ItemTypes.CV_ITEM,
+    item: { ...item, sourceType: type },
+    collect: (monitor) => ({ isDragging: monitor.isDragging() }),
+  }));
 
-  // Mock data - would come from user profile
-  const cvData = {
-    profile: {
-      fullName: user?.name || 'John Doe',
-      title: user?.title || 'Full Stack Developer',
-      email: user?.email || 'john@example.com',
-      phone: user?.phone || '+1 234 567 890',
-      location: user?.location || 'New York, USA',
-      linkedin: user?.linkedin || 'linkedin.com/in/johndoe',
-      github: user?.github || 'github.com/johndoe',
-      summary: user?.summary || 'Passionate developer with 5+ years of experience...'
-    },
-    experience: [
-      {
-        id: 1,
-        company: 'Tech Company',
-        role: 'Senior Developer',
-        startDate: '2021-01',
-        endDate: 'present',
-        description: 'Led development of multiple projects...'
-      },
-      {
-        id: 2,
-        company: 'Startup Inc',
-        role: 'Full Stack Developer',
-        startDate: '2019-06',
-        endDate: '2020-12',
-        description: 'Built scalable web applications...'
-      }
-    ],
-    education: [
-      {
-        id: 1,
-        institution: 'University Name',
-        degree: 'Bachelor of Computer Science',
-        startDate: '2015-09',
-        endDate: '2019-05',
-        description: 'Focus on software engineering...'
-      }
-    ],
-    skills: ['JavaScript', 'React', 'Node.js', 'Python', 'PostgreSQL', 'Docker'],
-    certificates: [
-      { id: 1, name: 'AWS Solutions Architect', date: '2023-06', issuer: 'Amazon' },
-      { id: 2, name: 'React Advanced', date: '2022-12', issuer: 'Meta' }
-    ],
-    languages: [
-      { name: 'English', level: 'Native' },
-      { name: 'French', level: 'Fluent' },
-      { name: 'Spanish', level: 'Intermediate' }
-    ],
-    projects: [
-      {
-        id: 1,
-        name: 'E-commerce Platform',
-        description: 'Built a scalable e-commerce solution...',
-        technologies: ['React', 'Node.js', 'MongoDB']
-      }
-    ]
+  const icons = {
+    profile: <FiUser className="text-blue-500" />,
+    experience: <FiBriefcase className="text-indigo-500" />,
+    education: <FiBookOpen className="text-emerald-500" />,
+    certificate: <FiAward className="text-amber-500" />,
+    language: <FiGlobe className="text-violet-500" />,
+    skill: <FiStar className="text-pink-500" />,
+    'soft-skill': <FiStar className="text-orange-500" />,
+    project: <FiFolder className="text-cyan-500" />,
   };
 
-  const handleDragStart = (e, item) => {
-    setDraggedItem(item);
-    e.dataTransfer.effectAllowed = 'move';
+  const getTitle = () => {
+    switch (type) {
+      case 'profile': return `${item.first_name} ${item.last_name}`;
+      case 'experience': return `${item.job_title} at ${item.company_name}`;
+      case 'education': return `${item.degree} - ${item.institution_name}`;
+      case 'certificate': return item.title;
+      case 'language': return item.languages?.name || item.language_name;
+      case 'skill': return item.skills?.name || item.skill_name;
+      case 'soft-skill': return item.skill_name;
+      case 'project': return item.title;
+      default: return 'Unknown';
+    }
   };
 
-  const handleDragOver = (e, targetItem) => {
-    e.preventDefault();
-    if (!draggedItem || draggedItem.id === targetItem.id) return;
-
-    const newSections = [...sections];
-    const dragIndex = newSections.findIndex(s => s.id === draggedItem.id);
-    const targetIndex = newSections.findIndex(s => s.id === targetItem.id);
-
-    // Swap orders
-    const temp = newSections[dragIndex].order;
-    newSections[dragIndex].order = newSections[targetIndex].order;
-    newSections[targetIndex].order = temp;
-
-    // Sort by order
-    newSections.sort((a, b) => a.order - b.order);
-    setSections(newSections);
-  };
-
-  const handleDragEnd = () => {
-    setDraggedItem(null);
-  };
-
-  const toggleSection = (id) => {
-    setSections(sections.map(s =>
-      s.id === id ? { ...s, visible: !s.visible } : s
-    ));
-  };
-
-  const handleDownloadPDF = () => {
-    // Would call backend to generate PDF
-    alert('PDF generation would be implemented with backend API');
-  };
-
-  const templates = [
-    { id: 'modern', name: 'Modern', color: 'bg-blue-600' },
-    { id: 'classic', name: 'Classic', color: 'bg-slate-800' },
-    { id: 'creative', name: 'Creative', color: 'bg-purple-600' },
-    { id: 'minimal', name: 'Minimal', color: 'bg-emerald-600' },
-  ];
-
-  const renderSection = (section) => {
-    switch (section.type) {
-      case 'profile':
-        return (
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-slate-900 mb-2">{cvData.profile.fullName}</h1>
-            <p className="text-xl text-slate-600 mb-4">{cvData.profile.title}</p>
-            <div className="flex flex-wrap justify-center gap-4 text-sm text-slate-500">
-              <span className="flex items-center gap-1"><FiMail size={14} /> {cvData.profile.email}</span>
-              <span className="flex items-center gap-1"><FiPhone size={14} /> {cvData.profile.phone}</span>
-              <span className="flex items-center gap-1"><FiMapPin size={14} /> {cvData.profile.location}</span>
-              <span className="flex items-center gap-1"><FiLinkedin size={14} /> {cvData.profile.linkedin}</span>
-              <span className="flex items-center gap-1"><FiGithub size={14} /> {cvData.profile.github}</span>
-            </div>
-            <p className="mt-4 text-slate-600 max-w-2xl mx-auto">{cvData.profile.summary}</p>
-          </div>
-        );
-
-      case 'experience':
-        return (
-          <div>
-            <h2 className="text-xl font-bold text-slate-900 border-b-2 border-blue-500 pb-2 mb-4 flex items-center gap-2">
-              <FiBriefcase /> Professional Experience
-            </h2>
-            {cvData.experience.map(exp => (
-              <div key={exp.id} className="mb-4">
-                <div className="flex justify-between items-start">
-                  <h3 className="font-semibold text-slate-900">{exp.role}</h3>
-                  <span className="text-sm text-slate-500">
-                    {format(new Date(exp.startDate), 'MMM yyyy')} - {exp.endDate === 'present' ? 'Present' : format(new Date(exp.endDate), 'MMM yyyy')}
-                  </span>
-                </div>
-                <p className="text-slate-600">{exp.company}</p>
-                <p className="text-sm text-slate-500 mt-1">{exp.description}</p>
-              </div>
-            ))}
-          </div>
-        );
-
-      case 'education':
-        return (
-          <div>
-            <h2 className="text-xl font-bold text-slate-900 border-b-2 border-blue-500 pb-2 mb-4 flex items-center gap-2">
-              <FiBook /> Education
-            </h2>
-            {cvData.education.map(edu => (
-              <div key={edu.id} className="mb-4">
-                <div className="flex justify-between items-start">
-                  <h3 className="font-semibold text-slate-900">{edu.degree}</h3>
-                  <span className="text-sm text-slate-500">
-                    {format(new Date(edu.startDate), 'yyyy')} - {format(new Date(edu.endDate), 'yyyy')}
-                  </span>
-                </div>
-                <p className="text-slate-600">{edu.institution}</p>
-              </div>
-            ))}
-          </div>
-        );
-
-      case 'skills':
-        return (
-          <div>
-            <h2 className="text-xl font-bold text-slate-900 border-b-2 border-blue-500 pb-2 mb-4 flex items-center gap-2">
-              <FiAward /> Skills
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {cvData.skills.map((skill, idx) => (
-                <span key={idx} className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm">
-                  {skill}
-                </span>
-              ))}
-            </div>
-          </div>
-        );
-
-      case 'certificates':
-        return (
-          <div>
-            <h2 className="text-xl font-bold text-slate-900 border-b-2 border-blue-500 pb-2 mb-4 flex items-center gap-2">
-              <FiAward /> Certifications
-            </h2>
-            {cvData.certificates.map(cert => (
-              <div key={cert.id} className="mb-2">
-                <h3 className="font-semibold text-slate-900">{cert.name}</h3>
-                <p className="text-sm text-slate-500">{cert.issuer} • {format(new Date(cert.date), 'MMM yyyy')}</p>
-              </div>
-            ))}
-          </div>
-        );
-
-      case 'languages':
-        return (
-          <div>
-            <h2 className="text-xl font-bold text-slate-900 border-b-2 border-blue-500 pb-2 mb-4 flex items-center gap-2">
-              <FiGlobe /> Languages
-            </h2>
-            <div className="grid grid-cols-2 gap-4">
-              {cvData.languages.map((lang, idx) => (
-                <div key={idx} className="flex justify-between">
-                  <span className="font-medium">{lang.name}</span>
-                  <span className="text-slate-500">{lang.level}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-
-      case 'projects':
-        return (
-          <div>
-            <h2 className="text-xl font-bold text-slate-900 border-b-2 border-blue-500 pb-2 mb-4 flex items-center gap-2">
-              <FiFileText /> Projects
-            </h2>
-            {cvData.projects.map(project => (
-              <div key={project.id} className="mb-4">
-                <h3 className="font-semibold text-slate-900">{project.name}</h3>
-                <p className="text-sm text-slate-600 mt-1">{project.description}</p>
-                <div className="flex gap-2 mt-2">
-                  {project.technologies.map((tech, idx) => (
-                    <span key={idx} className="text-xs px-2 py-1 bg-slate-100 rounded">{tech}</span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        );
-
-      default:
-        return null;
+  const getSubtitle = () => {
+    switch (type) {
+      case 'profile': return item.headline;
+      case 'experience': return `${format(new Date(item.start_date), 'MMM yyyy')} - ${item.is_current ? 'Present' : format(new Date(item.end_date), 'MMM yyyy')}`;
+      case 'education': return `${format(new Date(item.start_date), 'MMM yyyy')} - ${item.end_date ? format(new Date(item.end_date), 'MMM yyyy') : 'Present'}`;
+      case 'certificate': return item.issuing_organization;
+      case 'language': return item.proficiency_level;
+      case 'skill': return `${item.proficiency_level} • ${item.years_of_experience || 0} yrs`;
+      case 'soft-skill': return 'Soft Skill';
+      case 'project': return item.status;
+      default: return '';
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">CV Builder</h1>
-            <p className="text-slate-600 mt-1">Create a professional CV by dragging and dropping sections</p>
+    <div ref={drag} className={`group flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-200 cursor-move hover:shadow-md hover:border-blue-300 transition-all ${isDragging ? 'opacity-50' : ''}`}>
+      <div className="p-2 bg-slate-50 rounded-lg">{icons[type]}</div>
+      <div className="flex-1 min-w-0">
+        <p className="font-medium text-slate-800 text-sm truncate">{getTitle()}</p>
+        <p className="text-xs text-slate-500 truncate">{getSubtitle()}</p>
+      </div>
+      <button onClick={() => onAdd(item, type)} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg opacity-0 group-hover:opacity-100 transition">
+        <FiPlus size={16} />
+      </button>
+    </div>
+  );
+};
+
+const DropZone = ({ children, onDrop, className }) => {
+  const [{ isOver }, drop] = useDrop(() => ({
+    accept: ItemTypes.CV_ITEM,
+    drop: (item) => onDrop(item),
+    collect: (monitor) => ({ isOver: monitor.isOver() }),
+  }));
+
+  return (
+    <div ref={drop} className={`transition-all ${isOver ? 'ring-2 ring-blue-400 ring-offset-2 bg-blue-50/50' : ''} ${className}`}>
+      {children}
+    </div>
+  );
+};
+
+const CVBuilderPage = () => {
+  const [activeTemplate, setActiveTemplate] = useState('modern');
+  const [previewMode, setPreviewMode] = useState(false);
+  const [cvItems, setCvItems] = useState([]);
+  const [generateCV, { isLoading: isGenerating }] = useGenerateCVMutation();
+
+  const { data: user } = useGetMeQuery();
+  const { data: experience = [] } = useGetExperienceQuery();
+  const { data: education = [] } = useGetEducationQuery();
+  const { data: certificates = [] } = useGetCertificatesQuery();
+  const { data: languages = [] } = useGetLanguagesQuery();
+  const { data: softSkills = [] } = useGetSoftSkillsQuery();
+  const { data: projects = [] } = useGetExternalProjectsQuery();
+
+  const userSkills = user?.user_skills || [];
+
+  const handleAddItem = useCallback((item, type) => {
+    const newItem = {
+      id: `${type}-${item.id || Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      sourceId: item.id,
+      type,
+      data: item,
+    };
+    setCvItems((prev) => [...prev, newItem]);
+  }, []);
+
+  const handleRemoveItem = useCallback((id) => {
+    setCvItems((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const handleDrop = useCallback((item) => {
+    handleAddItem(item, item.sourceType);
+  }, [handleAddItem]);
+
+  const groupedItems = cvItems.reduce((acc, item) => {
+    if (!acc[item.type]) acc[item.type] = [];
+    acc[item.type].push(item);
+    return acc;
+  }, {});
+
+  const handleExport = async () => {
+    try {
+      const cvData = { template: activeTemplate, items: cvItems.map(item => ({ type: item.type, data: item.data })), generatedAt: new Date().toISOString() };
+      try {
+        const result = await generateCV(cvData).unwrap();
+        if (result?.pdfUrl || result?.downloadUrl) { window.open(result.pdfUrl || result.downloadUrl, '_blank'); return; }
+      } catch (e) { console.log('Backend PDF not available, using JSON fallback'); }
+      const dataStr = JSON.stringify(cvData, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `cv-${activeTemplate}-${Date.now()}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (error) { console.error('Export failed:', error); alert('Failed to export CV'); }
+  };
+
+  const handleClearAll = () => { if (window.confirm('Clear all items from your CV?')) setCvItems([]); };
+
+  const renderCVItem = (item) => {
+    const { type, data } = item;
+    switch (type) {
+      case 'profile': return (
+        <div className="text-center mb-6">
+          <h1 className="text-3xl font-bold text-slate-900 mb-2">{data.first_name} {data.last_name}</h1>
+          <p className="text-lg text-slate-600 mb-2">{data.headline}</p>
+          <div className="flex flex-wrap justify-center gap-3 text-sm text-slate-500">
+            {[data.city, data.country].filter(Boolean).join(', ') && <span>{[data.city, data.country].filter(Boolean).join(', ')}</span>}
+            {data.github_url && <span>• GitHub</span>}
+            {data.linkedin_url && <span>• LinkedIn</span>}
           </div>
-          <div className="flex gap-3">
-            <button
-              onClick={() => setPreviewMode(!previewMode)}
-              className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition"
-            >
-              {previewMode ? <FiEyeOff size={18} /> : <FiEye size={18} />}
-              {previewMode ? 'Edit Mode' : 'Preview'}
-            </button>
-            <button
-              onClick={handleDownloadPDF}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-            >
-              <FiDownload size={18} />
-              Download PDF
-            </button>
+          {data.bio && <p className="mt-4 text-slate-600 max-w-2xl mx-auto">{data.bio}</p>}
+        </div>
+      );
+      case 'experience': return (
+        <div className="mb-4">
+          <div className="flex justify-between items-start mb-1">
+            <h4 className="font-semibold text-slate-900">{data.job_title}</h4>
+            <span className="text-sm text-slate-500">{format(new Date(data.start_date), 'MMM yyyy')} - {data.is_current ? 'Present' : format(new Date(data.end_date), 'MMM yyyy')}</span>
+          </div>
+          <p className="text-slate-600 font-medium">{data.company_name}</p>
+          {data.location && <p className="text-sm text-slate-500">{data.location}</p>}
+          {data.description && <p className="text-sm text-slate-600 mt-2">{data.description}</p>}
+        </div>
+      );
+      case 'education': return (
+        <div className="mb-4">
+          <div className="flex justify-between items-start mb-1">
+            <h4 className="font-semibold text-slate-900">{data.institution_name}</h4>
+            <span className="text-sm text-slate-500">{format(new Date(data.start_date), 'MMM yyyy')} - {data.end_date ? format(new Date(data.end_date), 'MMM yyyy') : 'Present'}</span>
+          </div>
+          <p className="text-slate-600">{data.degree}{data.field_of_study && ` in ${data.field_of_study}`}</p>
+          {data.grade && <p className="text-sm text-slate-500">Grade: {data.grade}</p>}
+        </div>
+      );
+      case 'certificate': return (
+        <div className="mb-3">
+          <h4 className="font-medium text-slate-900">{data.title}</h4>
+          <p className="text-sm text-slate-600">{data.issuing_organization}</p>
+          {data.issue_date && <p className="text-xs text-slate-500">{format(new Date(data.issue_date), 'MMM yyyy')}</p>}
+        </div>
+      );
+      case 'language': return (
+        <div className="flex justify-between items-center py-1">
+          <span className="text-slate-800">{data.languages?.name || data.language_name}</span>
+          <span className="text-sm text-slate-500 capitalize">{data.proficiency_level}</span>
+        </div>
+      );
+      case 'skill': return <span className="inline-block px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-sm mr-2 mb-2">{data.skills?.name || data.skill_name}</span>;
+      case 'soft-skill': return <span className="inline-block px-3 py-1 bg-orange-50 text-orange-700 rounded-full text-sm mr-2 mb-2">{data.skill_name}</span>;
+      case 'project': return (
+        <div className="mb-4">
+          <h4 className="font-semibold text-slate-900">{data.title}</h4>
+          {data.status && <span className="text-xs text-slate-500 uppercase">{data.status}</span>}
+          {data.description && <p className="text-sm text-slate-600 mt-1">{data.description}</p>}
+        </div>
+      );
+      default: return null;
+    }
+  };
+
+  const SectionHeader = ({ title, icon: Icon }) => (
+    <div className="flex items-center gap-2 mb-4 pb-2 border-b-2 border-slate-100">
+      {Icon && <Icon className="text-slate-400" size={18} />}
+      <h3 className="font-bold text-slate-800 uppercase tracking-wide text-sm">{title}</h3>
+    </div>
+  );
+
+  return (
+    <DndProvider backend={HTML5Backend}>
+      <div className="min-h-screen bg-slate-50">
+        <div className="bg-white border-b border-slate-200 px-6 py-4">
+          <div className="max-w-7xl mx-auto flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">Resume Builder</h1>
+              <p className="text-slate-500 text-sm">Drag items from the left to build your custom resume</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <button onClick={() => setPreviewMode(!previewMode)} className="flex items-center gap-2 px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg transition">
+                {previewMode ? <FiEyeOff size={16} /> : <FiEye size={16} />}
+                {previewMode ? 'Edit' : 'Preview'}
+              </button>
+              <button onClick={handleClearAll} className="flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg transition">
+                <FiTrash2 size={16} /> Clear
+              </button>
+              <button onClick={handleExport} disabled={cvItems.length === 0 || isGenerating} className="flex items-center gap-2 px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50">
+                {isGenerating ? <FiLoader className="animate-spin" size={16} /> : <FiDownload size={16} />}
+                Export
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-12 gap-6">
-          {/* Sidebar - Section Controls */}
-          {!previewMode && (
-            <div className="col-span-3 space-y-6">
-              {/* Template Selection */}
-              <div className="bg-white rounded-xl p-4 shadow-sm">
-                <h3 className="font-semibold text-slate-900 mb-3">Template</h3>
-                <div className="grid grid-cols-2 gap-2">
-                  {templates.map(template => (
-                    <button
-                      key={template.id}
-                      onClick={() => setActiveTemplate(template.id)}
-                      className={`p-3 rounded-lg border-2 transition ${activeTemplate === template.id
-                        ? `border-current ${template.color.replace('bg-', 'text-')}`
-                        : 'border-slate-200 hover:border-slate-300'
-                        }`}
-                    >
-                      <div className={`w-full h-8 rounded ${template.color} mb-2`} />
-                      <span className="text-sm font-medium">{template.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Section Order */}
-              <div className="bg-white rounded-xl p-4 shadow-sm">
-                <h3 className="font-semibold text-slate-900 mb-3">Sections</h3>
-                <p className="text-xs text-slate-500 mb-3">Drag to reorder • Click eye to hide</p>
-                <div className="space-y-2">
-                  {sections.map(section => (
-                    <div
-                      key={section.id}
-                      draggable
-                      onDragStart={(e) => handleDragStart(e, section)}
-                      onDragOver={(e) => handleDragOver(e, section)}
-                      onDragEnd={handleDragEnd}
-                      className={`flex items-center gap-3 p-3 rounded-lg cursor-move transition ${draggedItem?.id === section.id
-                        ? 'bg-blue-50 border-2 border-blue-300'
-                        : 'bg-slate-50 border-2 border-transparent hover:bg-slate-100'
-                        }`}
-                    >
-                      <FiMove size={16} className="text-slate-400" />
-                      <span className="flex-1 font-medium text-slate-700">{section.title}</span>
-                      <button
-                        onClick={() => toggleSection(section.id)}
-                        className={`p-1 rounded ${section.visible ? 'text-blue-600' : 'text-slate-400'}`}
-                      >
-                        {section.visible ? <FiEye size={16} /> : <FiEyeOff size={16} />}
+        <div className="max-w-7xl mx-auto p-6">
+          <div className="grid grid-cols-12 gap-6">
+            {!previewMode && (
+              <div className="col-span-4 space-y-4 max-h-[calc(100vh-180px)] overflow-y-auto pr-2">
+                <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                  <h3 className="font-semibold text-slate-800 mb-3">Template</h3>
+                  <div className="grid grid-cols-2 gap-2">
+                    {Object.entries(TEMPLATES).map(([id, t]) => (
+                      <button key={id} onClick={() => setActiveTemplate(id)} className={`p-3 rounded-lg border-2 transition text-left ${activeTemplate === id ? `border-${t.primary}-500 bg-${t.primary}-50` : 'border-slate-200 hover:border-slate-300'}`}>
+                        <div className={`w-full h-6 rounded bg-${t.primary}-500 mb-2`} />
+                        <span className="text-sm font-medium">{t.name}</span>
                       </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Add Section Button */}
-              <button className="w-full flex items-center justify-center gap-2 p-3 border-2 border-dashed border-slate-300 rounded-lg text-slate-600 hover:border-blue-500 hover:text-blue-600 transition">
-                <FiPlus size={18} />
-                Add Custom Section
-              </button>
-            </div>
-          )}
-
-          {/* CV Preview */}
-          <div className={`${previewMode ? 'col-span-12' : 'col-span-9'}`}>
-            <div className="bg-white rounded-xl shadow-lg p-8 min-h-[800px]">
-              {/* Visible Sections in Order */}
-              {sections
-                .filter(s => s.visible)
-                .sort((a, b) => a.order - b.order)
-                .map((section, index) => (
-                  <div key={section.id} className={index > 0 ? 'mt-6' : ''}>
-                    {renderSection(section)}
+                    ))}
                   </div>
-                ))
-              }
+                </div>
+
+                {user?.profiles && (
+                  <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                    <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><FiUser size={16} className="text-blue-500" /> Profile</h3>
+                    <DraggableItem item={user.profiles} type="profile" onAdd={handleAddItem} />
+                  </div>
+                )}
+
+                {experience.length > 0 && (
+                  <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                    <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><FiBriefcase size={16} className="text-indigo-500" /> Experience ({experience.length})</h3>
+                    <div className="space-y-2">{experience.map((exp) => <DraggableItem key={exp.id} item={exp} type="experience" onAdd={handleAddItem} />)}</div>
+                  </div>
+                )}
+
+                {education.length > 0 && (
+                  <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                    <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><FiBookOpen size={16} className="text-emerald-500" /> Education ({education.length})</h3>
+                    <div className="space-y-2">{education.map((edu) => <DraggableItem key={edu.id} item={edu} type="education" onAdd={handleAddItem} />)}</div>
+                  </div>
+                )}
+
+                {userSkills.length > 0 && (
+                  <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                    <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><FiStar size={16} className="text-pink-500" /> Skills ({userSkills.length})</h3>
+                    <div className="space-y-2 max-h-60 overflow-y-auto">{userSkills.map((skill, index) => <DraggableItem key={skill.skill_id || index} item={skill} type="skill" onAdd={handleAddItem} />)}</div>
+                  </div>
+                )}
+
+                {softSkills.length > 0 && (
+                  <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                    <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><FiStar size={16} className="text-orange-500" /> Soft Skills ({softSkills.length})</h3>
+                    <div className="space-y-2 max-h-60 overflow-y-auto">{softSkills.map((skill) => <DraggableItem key={skill.id} item={skill} type="soft-skill" onAdd={handleAddItem} />)}</div>
+                  </div>
+                )}
+
+                {certificates.length > 0 && (
+                  <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                    <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><FiAward size={16} className="text-amber-500" /> Certificates ({certificates.length})</h3>
+                    <div className="space-y-2 max-h-60 overflow-y-auto">{certificates.map((cert) => <DraggableItem key={cert.id} item={cert} type="certificate" onAdd={handleAddItem} />)}</div>
+                  </div>
+                )}
+
+                {languages.length > 0 && (
+                  <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                    <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><FiGlobe size={16} className="text-violet-500" /> Languages ({languages.length})</h3>
+                    <div className="space-y-2">{languages.map((lang) => <DraggableItem key={lang.id} item={lang} type="language" onAdd={handleAddItem} />)}</div>
+                  </div>
+                )}
+
+                {projects.length > 0 && (
+                  <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+                    <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><FiFolder size={16} className="text-cyan-500" /> Projects ({projects.length})</h3>
+                    <div className="space-y-2 max-h-60 overflow-y-auto">{projects.map((proj) => <DraggableItem key={proj.id} item={proj} type="project" onAdd={handleAddItem} />)}</div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className={`${previewMode ? 'col-span-12' : 'col-span-8'}`}>
+              <DropZone onDrop={handleDrop} className="bg-white rounded-xl shadow-lg min-h-[800px] p-8">
+                {cvItems.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-slate-400 min-h-[600px]">
+                    <div className="w-24 h-24 bg-slate-100 rounded-2xl flex items-center justify-center mb-4"><FiMove size={40} className="text-slate-300" /></div>
+                    <p className="text-lg font-medium mb-2">Your resume is empty</p>
+                    <p className="text-sm">Drag items from the left panel or click the + button to add them</p>
+                  </div>
+                ) : (
+                  <div className="max-w-3xl mx-auto">
+                    {groupedItems['profile']?.map((item) => (
+                      <div key={item.id} className="relative group">
+                        {!previewMode && <button onClick={() => handleRemoveItem(item.id)} className="absolute -right-8 top-0 p-2 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition"><FiTrash2 size={16} /></button>}
+                        {renderCVItem(item)}
+                      </div>
+                    ))}
+
+                    {groupedItems['experience']?.length > 0 && (
+                      <div className="mt-8">
+                        <SectionHeader title="Experience" icon={FiBriefcase} />
+                        {groupedItems['experience'].map((item) => (
+                          <div key={item.id} className="relative group/item">
+                            {!previewMode && <button onClick={() => handleRemoveItem(item.id)} className="absolute -right-6 top-0 p-1 text-slate-300 hover:text-red-500 opacity-0 group-hover/item:opacity-100 transition"><FiX size={12} /></button>}
+                            {renderCVItem(item)}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {groupedItems['education']?.length > 0 && (
+                      <div className="mt-8">
+                        <SectionHeader title="Education" icon={FiBookOpen} />
+                        {groupedItems['education'].map((item) => (
+                          <div key={item.id} className="relative group/item">
+                            {!previewMode && <button onClick={() => handleRemoveItem(item.id)} className="absolute -right-6 top-0 p-1 text-slate-300 hover:text-red-500 opacity-0 group-hover/item:opacity-100 transition"><FiX size={12} /></button>}
+                            {renderCVItem(item)}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {(groupedItems['skill']?.length > 0 || groupedItems['soft-skill']?.length > 0) && (
+                      <div className="mt-8">
+                        <SectionHeader title="Skills" icon={FiStar} />
+                        <div className="flex flex-wrap">
+                          {groupedItems['skill']?.map((item) => (
+                            <div key={item.id} className="relative group/item">
+                              {!previewMode && <button onClick={() => handleRemoveItem(item.id)} className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover/item:opacity-100 transition"><FiX size={10} /></button>}
+                              {renderCVItem(item)}
+                            </div>
+                          ))}
+                          {groupedItems['soft-skill']?.map((item) => (
+                            <div key={item.id} className="relative group/item">
+                              {!previewMode && <button onClick={() => handleRemoveItem(item.id)} className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover/item:opacity-100 transition"><FiX size={10} /></button>}
+                              {renderCVItem(item)}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {groupedItems['certificate']?.length > 0 && (
+                      <div className="mt-8">
+                        <SectionHeader title="Certificates" icon={FiAward} />
+                        {groupedItems['certificate'].map((item) => (
+                          <div key={item.id} className="relative group/item">
+                            {!previewMode && <button onClick={() => handleRemoveItem(item.id)} className="absolute -right-6 top-0 p-1 text-slate-300 hover:text-red-500 opacity-0 group-hover/item:opacity-100 transition"><FiX size={12} /></button>}
+                            {renderCVItem(item)}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {groupedItems['language']?.length > 0 && (
+                      <div className="mt-8">
+                        <SectionHeader title="Languages" icon={FiGlobe} />
+                        {groupedItems['language'].map((item) => (
+                          <div key={item.id} className="relative group/item">
+                            {!previewMode && <button onClick={() => handleRemoveItem(item.id)} className="absolute -right-6 top-0 p-1 text-slate-300 hover:text-red-500 opacity-0 group-hover/item:opacity-100 transition"><FiX size={12} /></button>}
+                            {renderCVItem(item)}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {groupedItems['project']?.length > 0 && (
+                      <div className="mt-8">
+                        <SectionHeader title="Projects" icon={FiFolder} />
+                        {groupedItems['project'].map((item) => (
+                          <div key={item.id} className="relative group/item">
+                            {!previewMode && <button onClick={() => handleRemoveItem(item.id)} className="absolute -right-6 top-0 p-1 text-slate-300 hover:text-red-500 opacity-0 group-hover/item:opacity-100 transition"><FiX size={12} /></button>}
+                            {renderCVItem(item)}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </DropZone>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </DndProvider>
   );
 };
 

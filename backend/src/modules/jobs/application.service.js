@@ -3,7 +3,8 @@ import * as jobRepo from './job.repository.js';
 import * as notificationService from '../notifications/notification.service.js';
 
 export const applyForJob = async (userId, jobId, applicationData) => {
-  const { cover_letter, resume_document_id } = applicationData;
+  const cover_letter = applicationData.cover_letter ?? applicationData.coverLetter;
+  const resume_document_id = applicationData.resume_document_id ?? applicationData.resumeDocumentId;
 
   // Check if job exists and is open
   const job = await jobRepo.findById(jobId);

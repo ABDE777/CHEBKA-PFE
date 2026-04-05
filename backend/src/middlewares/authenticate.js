@@ -49,7 +49,10 @@ export const authenticate = asyncHandler(async (req, res, next) => {
     req.user = {
       ...decoded,
       id: dbUser.id,
-      roles: decoded.realm_access?.roles || []
+      roles: decoded.realm_access?.roles || [],
+      global_role: dbUser.global_role,
+      subscription_tier: dbUser.subscription_tier,
+      username: dbUser.username,
     };
 
     next();

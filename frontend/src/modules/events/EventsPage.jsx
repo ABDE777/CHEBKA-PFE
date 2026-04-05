@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { useGetEventsQuery, useGetMyRegistrationsQuery, useRegisterForEventMutation } from './eventsApiSlice';
 import { useKeycloakAuth } from '../../components/KeycloakProvider';
+import EventRequestModal from './components/EventRequestModal';
 import {
   FiCalendar, FiMapPin, FiClock, FiUsers, FiCheckCircle,
   FiSearch, FiFilter, FiRefreshCw, FiX, FiChevronRight,
-  FiAlertCircle, FiExternalLink, FiPlus
+  FiAlertCircle, FiExternalLink, FiPlus, FiSend
 } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 
@@ -21,6 +22,7 @@ const EventsPage = () => {
   const [activeTab, setActiveTab] = useState('browse'); // 'browse' | 'registered'
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showRequestModal, setShowRequestModal] = useState(false);
 
   const { hasRole } = useKeycloakAuth();
   const isOrganizer = hasRole(['admin', 'company_rep']);
@@ -75,8 +77,8 @@ const EventsPage = () => {
             <button
               onClick={() => setActiveTab('browse')}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'browse'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-500 hover:text-slate-700'
                 }`}
             >
               Browse
@@ -84,19 +86,28 @@ const EventsPage = () => {
             <button
               onClick={() => setActiveTab('registered')}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'registered'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-500 hover:text-slate-700'
                 }`}
             >
               My Events ({myRegistrations?.length || 0})
             </button>
           </div>
-          {isOrganizer && (
+          {isOrganizer ? (
             <button
               onClick={() => setShowCreateModal(true)}
-              className="p-2.5 rounded-xl bg-orange-600 text-white hover:bg-orange-700 transition"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600 text-white hover:bg-orange-700 transition text-sm font-medium"
             >
-              <FiPlus size={18} />
+              <FiPlus size={16} />
+              Create Event
+            </button>
+          ) : (
+            <button
+              onClick={() => setShowRequestModal(true)}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 text-white hover:bg-violet-700 transition text-sm font-medium"
+            >
+              <FiSend size={16} />
+              Request to Create
             </button>
           )}
           <button
@@ -201,8 +212,8 @@ const EventsPage = () => {
                     key={event.id}
                     onClick={() => setSelectedEvent(event)}
                     className={`bg-white rounded-2xl border p-5 cursor-pointer transition-all hover:shadow-md ${selectedEvent?.id === event.id
-                        ? 'border-orange-500 ring-2 ring-orange-500/20'
-                        : 'border-slate-200'
+                      ? 'border-orange-500 ring-2 ring-orange-500/20'
+                      : 'border-slate-200'
                       }`}
                   >
                     {/* Date Badge */}
@@ -409,14 +420,17 @@ const EventsPage = () => {
                 </div>
               </div>
               <span className={`text-xs font-semibold px-3 py-1.5 rounded-full ${reg.status === 'attended' ? 'bg-emerald-50 text-emerald-700' :
-                  reg.status === 'cancelled' ? 'bg-red-50 text-red-600' :
-                    'bg-orange-50 text-orange-700'
+                reg.status === 'cancelled' ? 'bg-red-50 text-red-600' :
+                  'bg-orange-50 text-orange-700'
                 }`}>
                 {reg.status}
               </span>
             </div>
           ))}
         </div>
+      )}
+      {showRequestModal && (
+        <EventRequestModal onClose={() => setShowRequestModal(false)} />
       )}
     </div>
   );

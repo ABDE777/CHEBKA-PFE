@@ -1,7 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { FiEdit2, FiCheck, FiX, FiMapPin, FiGithub, FiLinkedin, FiGlobe, FiUser, FiCamera } from 'react-icons/fi';
-import { useUpdateProfileMutation } from '../userApiSlice';
-import keycloak from '../../../config/keycloak';
+import { useUpdateProfileMutation, useUploadAvatarMutation, useUploadBannerMutation } from '../userApiSlice';
 
 const AVAILABILITY_COLORS = {
   available: 'bg-emerald-100 text-emerald-700 ring-emerald-600/30',
@@ -31,6 +30,8 @@ const ProfileHeader = ({ user, profile }) => {
   });
 
   const [updateProfile, { isLoading }] = useUpdateProfileMutation();
+  const [uploadAvatar] = useUploadAvatarMutation();
+  const [uploadBanner] = useUploadBannerMutation();
   const avatarInputRef = useRef(null);
   const bannerInputRef = useRef(null);
   const [uploading, setUploading] = useState({ avatar: false, banner: false });
@@ -49,20 +50,10 @@ const ProfileHeader = ({ user, profile }) => {
     formData.append(type, file);
 
     try {
-      // Ensure token is fresh
-      await keycloak.updateToken(5);
-
-      const response = await fetch(`/api/v1/users/profile/${type}`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${keycloak.token}`
-        },
-        body: formData
-      });
-
-      if (response.ok) {
-        // Simple page reload to refresh user data
-        window.location.reload();
+      if (type === 'avatar') {
+        await uploadAvatar(formData).unwrap();
+      } else {
+        await uploadBanner(formData).unwrap();
       }
     } catch (error) {
       console.error(`Failed to upload ${type}:`, error);

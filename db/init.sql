@@ -452,6 +452,33 @@ CREATE TABLE event_registrations (
 );
 
 -- =========================================================
+-- EVENT CREATION REQUESTS
+-- =========================================================
+
+CREATE TABLE event_creation_requests (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    requester_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    event_type VARCHAR(50) NOT NULL
+        CHECK (event_type IN ('hackathon', 'seminar', 'workshop', 'conference', 'meetup', 'other')),
+    proposed_start_date TIMESTAMPTZ NOT NULL,
+    proposed_end_date TIMESTAMPTZ NOT NULL,
+    proposed_location VARCHAR(255),
+    proposed_city VARCHAR(120),
+    proposed_country VARCHAR(120),
+    expected_attendees INT,
+    additional_notes TEXT,
+    status VARCHAR(50) NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'approved', 'rejected')),
+    reviewed_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    review_notes TEXT,
+    reviewed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- =========================================================
 -- DOCUMENTS / PARSING / EMBEDDINGS / SEMANTIC SEARCH
 -- =========================================================
 
@@ -605,6 +632,9 @@ CREATE INDEX idx_events_status ON events(status);
 
 CREATE INDEX idx_event_registrations_event_id ON event_registrations(event_id);
 CREATE INDEX idx_event_registrations_user_id ON event_registrations(user_id);
+
+CREATE INDEX idx_event_creation_requests_requester_user_id ON event_creation_requests(requester_user_id);
+CREATE INDEX idx_event_creation_requests_status ON event_creation_requests(status);
 
 CREATE INDEX idx_documents_owner_user_id ON documents(owner_user_id);
 CREATE INDEX idx_documents_related_entity ON documents(related_entity_type, related_entity_id);
