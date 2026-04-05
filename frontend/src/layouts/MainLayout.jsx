@@ -65,7 +65,7 @@ const MainLayout = ({ children }) => {
     return (
       <div className="min-h-screen bg-slate-50 font-sans">
         <UserNavbar username={username} menuItems={regularMenuItems} pageTitle={pageTitle} />
-        <main className="w-full px-3 py-6 sm:px-4 sm:py-8 lg:px-6">
+        <main className="w-full px-3 py-6 sm:px-4 sm:py-8 lg:px-5 xl:px-6">
           {children || <Outlet />}
         </main>
       </div>

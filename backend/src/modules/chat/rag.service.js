@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import prisma from '../../database/prisma.js';
 import { generateEmbedding } from '../documents/document.matching.js';
+import { buildDocumentDisplayName } from '../documents/documentNaming.js';
 
 const normalizeOptions = (options) => {
   if (typeof options === 'number') {
@@ -29,6 +30,7 @@ export const retrieveContext = async (query, userId, options = {}) => {
       SELECT
         dc.document_id,
         d.original_filename,
+        d.stored_filename,
         dc.content,
         1 - (dc.embedding <=> ${queryEmbedding}::vector) AS similarity
       FROM document_chunks dc
@@ -61,6 +63,8 @@ export const getFallbackDocumentContext = async (userId, options = {}) => {
     select: {
       id: true,
       original_filename: true,
+      stored_filename: true,
+      mime_type: true,
       extracted_text: true,
       updated_at: true,
     },
@@ -73,6 +77,8 @@ export const getFallbackDocumentContext = async (userId, options = {}) => {
   return documents.map((document) => ({
     document_id: document.id,
     original_filename: document.original_filename,
+    stored_filename: document.stored_filename,
+    mime_type: document.mime_type,
     similarity: 0,
     content: document.extracted_text?.slice(0, 1200) || '',
   }));
@@ -86,7 +92,7 @@ export const formatContextForPrompt = (chunks) => {
   return chunks
     .map((chunk, index) => {
       const similarity = typeof chunk.similarity === 'number' ? ` (${Math.round(chunk.similarity * 100)}%)` : '';
-      return `[Source ${index + 1}: ${chunk.original_filename || 'document'}${similarity}]\n${chunk.content}`;
+      return `[Source ${index + 1}: ${buildDocumentDisplayName(chunk)}${similarity}]\n${chunk.content}`;
     })
     .join('\n\n');
 };
@@ -102,7 +108,7 @@ export const extractSources = (chunks) => {
     seen.add(chunk.document_id);
     sources.push({
       documentId: chunk.document_id,
-      filename: chunk.original_filename || 'document',
+      filename: buildDocumentDisplayName(chunk),
       similarity: typeof chunk.similarity === 'number' ? Number(chunk.similarity) : null,
     });
     return sources;

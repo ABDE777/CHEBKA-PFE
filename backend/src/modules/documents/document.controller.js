@@ -3,6 +3,7 @@ import * as documentRepo from './document.repository.js';
 import * as pythonService from './pythonService.client.js';
 import * as cvGenerator from './cvGenerator.service.js';
 import { processEmbeddings } from './document.embeddingPipeline.js';
+import { buildDocumentDisplayName } from './documentNaming.js';
 import prisma from '../../database/prisma.js';
 import path from 'path';
 import { readFile } from 'fs/promises';
@@ -11,6 +12,7 @@ import * as userService from '../users/user.service.js';
 const serializeDocument = (doc) => ({
   ...doc,
   file_size: doc.file_size ? Number(doc.file_size) : null,
+  display_filename: buildDocumentDisplayName(doc),
 });
 
 const upsertStructuredCvData = async (documentId, extractedText, structuredData) => {
@@ -74,7 +76,7 @@ const processPdfLocally = async (documentId, fileUrl) => {
 
 export const upload = async (req, res) => {
   try {
-    const doc = await documentService.uploadDocument(req.user.id, req.file);
+    const doc = await documentService.uploadDocument(req.user.id, req.file, req.documentId);
     res.status(201).json(serializeDocument(doc));
   } catch (error) {
     res.status(400).json({ message: error.message });

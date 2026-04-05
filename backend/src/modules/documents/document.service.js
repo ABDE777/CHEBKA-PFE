@@ -1,7 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import multer from 'multer';
+import { randomUUID } from 'crypto';
 import * as documentRepo from './document.repository.js';
+import { buildStoredDocumentFilename, resolveFileExtension } from './documentNaming.js';
 
 // Setup basic local storage for PDF/Image uploads
 const storage = multer.diskStorage({
@@ -13,8 +15,9 @@ const storage = multer.diskStorage({
     cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+    const documentId = req.documentId || randomUUID();
+    req.documentId = documentId;
+    cb(null, buildStoredDocumentFilename({ documentId, originalname: file.originalname, mimetype: file.mimetype }));
   }
 });
 
@@ -39,10 +42,11 @@ export const uploadMiddleware = multer({
   }
 });
 
-export const uploadDocument = async (userId, fileDetails) => {
+export const uploadDocument = async (userId, fileDetails, documentId) => {
   if (!fileDetails) throw new Error('No file provided');
 
-  const extension = path.extname(fileDetails.originalname || '').toLowerCase();
+  const resolvedDocumentId = documentId || randomUUID();
+  const extension = resolveFileExtension({ originalname: fileDetails.originalname, filename: fileDetails.filename, mimetype: fileDetails.mimetype });
   const isResumeDocument =
     fileDetails.mimetype === 'application/pdf' ||
     fileDetails.mimetype === 'application/msword' ||
@@ -50,14 +54,17 @@ export const uploadDocument = async (userId, fileDetails) => {
     ['.pdf', '.doc', '.docx'].includes(extension);
 
   const docType = isResumeDocument ? 'cv' : 'other';
+  const storedFilename =
+    fileDetails.filename || buildStoredDocumentFilename({ documentId: resolvedDocumentId, originalname: fileDetails.originalname, mimetype: fileDetails.mimetype });
 
   // Save document reference with metadata to the database
   return await documentRepo.create({
+    id: resolvedDocumentId,
     owner_user_id: userId,
     document_type: docType,
     file_url: fileDetails.path,
-    original_filename: fileDetails.originalname,
-    stored_filename: fileDetails.filename,
+    original_filename: storedFilename,
+    stored_filename: storedFilename,
     file_size: fileDetails.size,
     mime_type: fileDetails.mimetype,
     parse_status: 'pending',

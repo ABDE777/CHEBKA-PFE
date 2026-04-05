@@ -52,7 +52,7 @@ const UserNavbar = ({ username, menuItems, pageTitle }) => {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur-md">
-      <div className="w-full px-3 sm:px-4 lg:px-6">
+      <div className="w-full px-3 sm:px-4 lg:px-5 xl:px-6">
         <div className="flex min-h-[76px] items-center justify-between gap-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
             <Link to="/" className="flex min-w-0 items-center gap-3" onClick={closeMobileMenu}>

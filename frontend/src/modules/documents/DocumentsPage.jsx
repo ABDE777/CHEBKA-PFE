@@ -34,6 +34,8 @@ const DocumentsPage = () => {
   const [runOcr, { isLoading: isOcrRunning }] = useRunOcrProcessMutation();
   const [generateCv, { isLoading: isGenerating }] = useGenerateCvMutation();
 
+  const getDocumentLabel = (doc) => doc.display_filename || doc.original_filename || doc.stored_filename || 'document';
+
   const handleDrag = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -201,7 +203,7 @@ const DocumentsPage = () => {
                       <FiFileText size={22} className={doc.mime_type?.includes('pdf') ? 'text-red-500' : 'text-blue-500'} />
                     </div>
                     <div>
-                      <h3 className="font-bold text-slate-900 text-sm line-clamp-1">{doc.original_filename}</h3>
+                      <h3 className="font-bold text-slate-900 text-sm line-clamp-1">{getDocumentLabel(doc)}</h3>
                       <div className="flex items-center gap-3 mt-1">
                         <p className="text-xs text-slate-500 flex items-center gap-1.5 uppercase font-medium">
                           {STATUS_ICONS[doc.parse_status]}
