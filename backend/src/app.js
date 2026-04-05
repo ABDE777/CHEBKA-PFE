@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
+import { join } from 'path';
 import mainRoute from './routes/index.js';
 import swaggerUi from 'swagger-ui-express';
 import { swaggerSpec } from './config/swagger.js';
@@ -15,7 +16,10 @@ const app = express();
 // Middlewares
 app.use(helmet());
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:4200',
+  origin: [
+    process.env.FRONTEND_URL || 'http://localhost:4200',
+    'http://localhost:5173'
+  ],
   credentials: true,
 }));
 app.use(morgan('dev'));
@@ -31,6 +35,9 @@ const limiter = rateLimit({
   message: 'Too many requests from this IP, please try again later.'
 });
 app.use('/api', limiter);
+
+// Static file serving for uploads
+app.use('/uploads', express.static(join(process.cwd(), 'uploads')));
 
 // Health Check Endpoint
 app.get('/health', async (req, res) => {

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { FiEdit2, FiCheck, FiX, FiMapPin, FiGithub, FiLinkedin, FiGlobe, FiUser } from 'react-icons/fi';
+import React, { useState, useRef } from 'react';
+import { FiEdit2, FiCheck, FiX, FiMapPin, FiGithub, FiLinkedin, FiGlobe, FiUser, FiCamera } from 'react-icons/fi';
 import { useUpdateProfileMutation } from '../userApiSlice';
+import keycloak from '../../../config/keycloak';
 
 const AVAILABILITY_COLORS = {
   available: 'bg-emerald-100 text-emerald-700 ring-emerald-600/30',
@@ -30,6 +31,45 @@ const ProfileHeader = ({ user, profile }) => {
   });
 
   const [updateProfile, { isLoading }] = useUpdateProfileMutation();
+  const avatarInputRef = useRef(null);
+  const bannerInputRef = useRef(null);
+  const [uploading, setUploading] = useState({ avatar: false, banner: false });
+
+  // Helper function to get full image URL
+  const getImageUrl = (path) => {
+    if (!path) return null;
+    return path; // Use relative path since vite proxy will handle it
+  };
+
+  const handleImageUpload = async (type, file) => {
+    if (!file) return;
+
+    setUploading(prev => ({ ...prev, [type]: true }));
+    const formData = new FormData();
+    formData.append(type, file);
+
+    try {
+      // Ensure token is fresh
+      await keycloak.updateToken(5);
+
+      const response = await fetch(`/api/v1/users/profile/${type}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${keycloak.token}`
+        },
+        body: formData
+      });
+
+      if (response.ok) {
+        // Simple page reload to refresh user data
+        window.location.reload();
+      }
+    } catch (error) {
+      console.error(`Failed to upload ${type}:`, error);
+    } finally {
+      setUploading(prev => ({ ...prev, [type]: false }));
+    }
+  };
 
   const handleSave = async () => {
     try {
@@ -49,21 +89,74 @@ const ProfileHeader = ({ user, profile }) => {
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      {/* Hidden file inputs */}
+      <input
+        ref={avatarInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => handleImageUpload('avatar', e.target.files[0])}
+      />
+      <input
+        ref={bannerInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => handleImageUpload('banner', e.target.files[0])}
+      />
+
       {/* Banner */}
-      <div className="h-36 bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 relative">
+      <div
+        className="h-36 relative cursor-pointer group"
+        style={profile?.banner_url ? {
+          backgroundImage: `url(${getImageUrl(profile.banner_url)})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center'
+        } : {}}
+      >
+        {!profile?.banner_url && (
+          <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600" />
+        )}
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNCI+PHBhdGggZD0iTTAgMGg0MHY0MEgweiIvPjwvZz48L2c+PC9zdmc+')] opacity-30"></div>
+
+        {/* Banner upload overlay */}
+        <div
+          onClick={() => bannerInputRef.current?.click()}
+          className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+        >
+          {uploading.banner ? (
+            <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          ) : (
+            <div className="text-white flex flex-col items-center gap-1">
+              <FiCamera size={24} />
+              <span className="text-sm font-medium">Change Banner</span>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="px-6 pb-6">
         {/* Avatar + Actions Row */}
         <div className="flex items-end justify-between -mt-12 mb-4">
-          <div className="relative">
-            <div className="w-24 h-24 rounded-2xl bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white text-4xl font-bold shadow-lg ring-4 ring-white">
+          <div className="relative group">
+            <div
+              onClick={() => avatarInputRef.current?.click()}
+              className="w-24 h-24 rounded-2xl bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white text-4xl font-bold shadow-lg ring-4 ring-white cursor-pointer relative overflow-hidden"
+            >
               {profile?.avatar_url ? (
-                <img src={profile.avatar_url} alt="avatar" className="w-full h-full rounded-2xl object-cover" />
+                <img src={getImageUrl(profile.avatar_url)} alt="avatar" className="w-full h-full rounded-2xl object-cover" />
               ) : (
                 <FiUser className="w-10 h-10" />
               )}
+
+              {/* Avatar upload overlay */}
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-2xl">
+                {uploading.avatar ? (
+                  <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                ) : (
+                  <FiCamera className="text-white" size={24} />
+                )}
+              </div>
             </div>
             <span className={`absolute -bottom-2 -right-2 text-xs font-medium px-2.5 py-0.5 rounded-full ring-1 ${availColor}`}>
               {AVAILABILITY_LABELS[profile?.availability_status] || '⚫ Not Available'}

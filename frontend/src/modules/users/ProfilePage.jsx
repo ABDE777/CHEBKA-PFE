@@ -26,12 +26,13 @@ import {
 import ProfileHeader from './components/ProfileHeader';
 import SkillsSection from './components/SkillsSection';
 import {
-  FiBriefcase, FiBookOpen, FiAward, FiGlobe, FiStar, FiFolder,
+  FiBriefcase, FiBookOpen, FiAward, FiGlobe, FiStar, FiFolder, FiUser,
   FiPlus, FiTrash2, FiX, FiCheck, FiLoader, FiEdit2
 } from 'react-icons/fi';
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: FiStar },
+  { id: 'skills', label: 'Skills', icon: FiStar },
   { id: 'education', label: 'Education', icon: FiBookOpen },
   { id: 'experience', label: 'Experience', icon: FiBriefcase },
   { id: 'certificates', label: 'Certificates', icon: FiAward },
@@ -139,19 +140,298 @@ const ProfilePage = () => {
   const renderOverview = () => (
     <div className="space-y-6">
       <ProfileHeader user={user} profile={profile} />
-      <div className="grid grid-cols-3 gap-4">
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-5 gap-4">
         {[
-          { label: 'Skills', value: skills.length, color: 'text-blue-600' },
-          { label: 'Education', value: education?.length ?? 0, color: 'text-indigo-600' },
-          { label: 'Experience', value: experience?.length ?? 0, color: 'text-violet-600' },
+          { label: 'Education', count: education?.length || 0, icon: FiBookOpen, color: 'bg-indigo-50 text-indigo-600' },
+          { label: 'Experience', count: experience?.length || 0, icon: FiBriefcase, color: 'bg-blue-50 text-blue-600' },
+          { label: 'Certificates', count: certificates?.length || 0, icon: FiAward, color: 'bg-amber-50 text-amber-600' },
+          { label: 'Projects', count: projects?.length || 0, icon: FiFolder, color: 'bg-emerald-50 text-emerald-600' },
+          { label: 'Languages', count: languages?.length || 0, icon: FiGlobe, color: 'bg-violet-50 text-violet-600' },
         ].map((stat) => (
-          <div key={stat.label} className="rounded-2xl border border-slate-200 bg-white px-6 py-5 flex items-center justify-between shadow-sm">
-            <span className="text-sm font-medium text-slate-500">{stat.label}</span>
-            <span className={`text-3xl font-extrabold ${stat.color}`}>{stat.value}</span>
+          <div key={stat.label} className={`${stat.color} rounded-xl p-4 text-center border border-slate-200`}>
+            <stat.icon size={24} className="mx-auto mb-2" />
+            <p className="text-2xl font-bold">{stat.count}</p>
+            <p className="text-xs opacity-80">{stat.label}</p>
           </div>
         ))}
       </div>
-      <SkillsSection skills={skills} />
+
+      {/* Recent Activity */}
+      <div className="grid grid-cols-2 gap-6">
+        {/* Left - Experience & Education */}
+        <div className="space-y-4">
+          {experience?.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 p-5">
+              <h3 className="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <FiBriefcase className="text-blue-600" /> Recent Experience
+              </h3>
+              <div className="space-y-3">
+                {experience?.slice(0, 2).map((exp) => (
+                  <div key={exp.id} className="border-l-2 border-blue-200 pl-3">
+                    <h4 className="font-semibold text-slate-800">{exp.job_title}</h4>
+                    <p className="text-slate-600 text-sm">{exp.company_name}</p>
+                    <p className="text-slate-400 text-xs">{exp.start_date?.substring(0, 4)} - {exp.is_current ? 'Present' : exp.end_date?.substring(0, 4)}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {education?.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 p-5">
+              <h3 className="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <FiBookOpen className="text-indigo-600" /> Education
+              </h3>
+              <div className="space-y-3">
+                {education?.slice(0, 2).map((edu) => (
+                  <div key={edu.id} className="border-l-2 border-indigo-200 pl-3">
+                    <h4 className="font-semibold text-slate-800">{edu.institution_name}</h4>
+                    <p className="text-slate-600 text-sm">{edu.degree}</p>
+                    <p className="text-slate-400 text-xs">{edu.start_date?.substring(0, 4)} - {edu.end_date ? edu.end_date.substring(0, 4) : 'Present'}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Right - Projects & Certificates */}
+        <div className="space-y-4">
+          {projects?.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 p-5">
+              <h3 className="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <FiFolder className="text-emerald-600" /> Recent Projects
+              </h3>
+              <div className="space-y-3">
+                {projects?.slice(0, 2).map((proj) => (
+                  <div key={proj.id} className="p-3 bg-slate-50 rounded-lg">
+                    <div className="flex justify-between items-start">
+                      <h4 className="font-semibold text-slate-800">{proj.title}</h4>
+                      <span className={`text-xs px-2 py-0.5 rounded ${proj.status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>{proj.status}</span>
+                    </div>
+                    <p className="text-slate-600 text-sm line-clamp-2">{proj.description}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {certificates?.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 p-5">
+              <h3 className="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <FiAward className="text-amber-600" /> Certificates
+              </h3>
+              <div className="space-y-2">
+                {certificates?.slice(0, 2).map((cert) => (
+                  <div key={cert.id} className="flex items-center gap-3 p-2 bg-slate-50 rounded-lg">
+                    <div className="w-8 h-8 bg-amber-100 rounded flex items-center justify-center text-amber-600">
+                      <FiAward size={16} />
+                    </div>
+                    <div>
+                      <h4 className="font-semibold text-slate-800 text-sm">{cert.title}</h4>
+                      <p className="text-slate-600 text-xs">{cert.issuing_organization}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {languages?.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 p-5">
+              <h3 className="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <FiGlobe className="text-violet-600" /> Languages
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {languages?.map((lang) => (
+                  <span key={lang.id || lang.languages?.name || lang.language_id} className="px-3 py-1 bg-violet-50 text-violet-700 rounded-full text-sm">
+                    {lang.languages?.name} <span className="text-violet-400">({lang.proficiency_level})</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Skills Section */}
+      {skills?.length > 0 && (
+        <div className="bg-white rounded-xl border border-slate-200 p-5">
+          <h3 className="text-lg font-bold text-slate-800 mb-3">Skills</h3>
+          <div className="flex flex-wrap gap-2">
+            {skills.map((skill) => (
+              <span key={skill.id || skill.skill_name || skill.skills?.name} className="px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm">
+                {skill.skill_name || skill.skills?.name}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderPortfolio = () => (
+    <div className="space-y-8">
+      {/* Header Card */}
+      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-8 text-white">
+        <div className="flex items-center gap-4">
+          <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center text-3xl">
+            {user?.first_name?.[0]}{user?.last_name?.[0]}
+          </div>
+          <div>
+            <h2 className="text-2xl font-bold">{user?.first_name} {user?.last_name}</h2>
+            <p className="text-blue-100">{profile?.headline || 'Student'}</p>
+            <p className="text-sm text-blue-200 mt-1">{profile?.location}</p>
+          </div>
+        </div>
+        {profile?.bio && <p className="mt-4 text-blue-100 leading-relaxed">{profile?.bio}</p>}
+      </div>
+
+      {/* Stats Row */}
+      <div className="grid grid-cols-5 gap-4">
+        {[
+          { label: 'Education', count: education?.length || 0, icon: FiBookOpen, color: 'bg-indigo-50 text-indigo-600' },
+          { label: 'Experience', count: experience?.length || 0, icon: FiBriefcase, color: 'bg-blue-50 text-blue-600' },
+          { label: 'Certificates', count: certificates?.length || 0, icon: FiAward, color: 'bg-amber-50 text-amber-600' },
+          { label: 'Projects', count: projects?.length || 0, icon: FiFolder, color: 'bg-emerald-50 text-emerald-600' },
+          { label: 'Languages', count: languages?.length || 0, icon: FiGlobe, color: 'bg-violet-50 text-violet-600' },
+        ].map((stat) => (
+          <div key={stat.label} className={`${stat.color} rounded-xl p-4 text-center`}>
+            <stat.icon size={24} className="mx-auto mb-2" />
+            <p className="text-2xl font-bold">{stat.count}</p>
+            <p className="text-xs opacity-80">{stat.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Two Column Layout */}
+      <div className="grid grid-cols-2 gap-6">
+        {/* Left Column */}
+        <div className="space-y-6">
+          {/* Experience Timeline */}
+          {experience?.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <FiBriefcase className="text-blue-600" /> Experience
+              </h3>
+              <div className="space-y-4 border-l-2 border-blue-200 ml-3 pl-6">
+                {experience?.map((exp) => (
+                  <div key={exp.id} className="relative">
+                    <div className="absolute -left-[31px] top-1 w-4 h-4 bg-blue-600 rounded-full border-2 border-white" />
+                    <h4 className="font-semibold text-slate-800">{exp.job_title}</h4>
+                    <p className="text-slate-600 text-sm">{exp.company_name}</p>
+                    <p className="text-slate-400 text-xs">{exp.start_date?.substring(0, 4)} - {exp.is_current ? 'Present' : exp.end_date?.substring(0, 4)}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Education */}
+          {education?.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <FiBookOpen className="text-indigo-600" /> Education
+              </h3>
+              <div className="space-y-3">
+                {education?.map((edu) => (
+                  <div key={edu.id} className="border-b border-slate-100 last:border-0 pb-3 last:pb-0">
+                    <h4 className="font-semibold text-slate-800">{edu.institution_name}</h4>
+                    <p className="text-slate-600 text-sm">{edu.degree} {edu.field_of_study && `in ${edu.field_of_study}`}</p>
+                    <p className="text-slate-400 text-xs">{edu.start_date?.substring(0, 4)} - {edu.end_date ? edu.end_date.substring(0, 4) : 'Present'}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Skills */}
+          {skills?.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <h3 className="text-lg font-bold text-slate-800 mb-4">Skills</h3>
+              <div className="flex flex-wrap gap-2">
+                {skills.map((skill) => (
+                  <span key={skill.id || skill.skill_name || skill.skills?.name} className="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-sm">
+                    {skill.skill_name || skill.skills?.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Right Column */}
+        <div className="space-y-6">
+          {/* Projects */}
+          {projects?.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <FiFolder className="text-emerald-600" /> Projects
+              </h3>
+              <div className="grid grid-cols-1 gap-3">
+                {projects?.slice(0, 4).map((proj) => (
+                  <div key={proj.id} className="p-3 bg-slate-50 rounded-lg">
+                    <h4 className="font-semibold text-slate-800">{proj.title}</h4>
+                    <p className="text-slate-600 text-sm line-clamp-2">{proj.description}</p>
+                    <span className={`inline-block px-2 py-1 text-xs rounded mt-2 ${proj.status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
+                      {proj.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Certificates */}
+          {certificates?.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <FiAward className="text-amber-600" /> Certificates
+              </h3>
+              <div className="space-y-3">
+                {certificates?.map((cert) => (
+                  <div key={cert.id} className="flex items-start gap-3 p-3 bg-slate-50 rounded-lg">
+                    <div className="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center text-amber-600 flex-shrink-0">
+                      <FiAward size={20} />
+                    </div>
+                    <div>
+                      <h4 className="font-semibold text-slate-800 text-sm">{cert.title}</h4>
+                      <p className="text-slate-600 text-xs">{cert.issuing_organization}</p>
+                      <p className="text-slate-400 text-xs">{cert.issue_date && new Date(cert.issue_date).toLocaleDateString()}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Languages */}
+          {languages?.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <FiGlobe className="text-violet-600" /> Languages
+              </h3>
+              <div className="space-y-2">
+                {languages?.map((lang) => (
+                  <div key={lang.id || lang.languages?.name || lang.language_id} className="flex items-center justify-between p-2 bg-slate-50 rounded-lg">
+                    <span className="font-medium text-slate-700">{lang.languages?.name}</span>
+                    <span className="text-xs text-slate-500 capitalize">{lang.proficiency_level}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Empty State */}
+      {!education?.length && !experience?.length && !certificates?.length && !projects?.length && !languages?.length && (
+        <div className="text-center py-12 bg-slate-50 rounded-xl">
+          <p className="text-slate-500">Start building your portfolio by adding Education, Experience, Certificates, Projects, and Languages!</p>
+        </div>
+      )}
     </div>
   );
 
@@ -498,6 +778,7 @@ const ProfilePage = () => {
       </div>
       <div className="min-h-[400px]">
         {activeTab === 'overview' && renderOverview()}
+        {activeTab === 'skills' && <SkillsSection skills={skills} />}
         {activeTab === 'education' && renderEducation()}
         {activeTab === 'experience' && renderExperience()}
         {activeTab === 'certificates' && renderCertificates()}

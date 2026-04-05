@@ -1049,6 +1049,7 @@ model profiles {
   headline            String?  @db.VarChar(255)
   bio                 String?
   avatar_url          String?  @db.VarChar(500)
+  banner_url          String?  @db.VarChar(500)
   city                String?  @db.VarChar(120)
   country             String?  @db.VarChar(120)
   availability_status String?  @db.VarChar(50)

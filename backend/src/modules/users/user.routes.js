@@ -5,7 +5,9 @@ import { getExperience, addExperience, updateExperience, deleteExperience } from
 import { getCertificates, addCertificate, updateCertificate, deleteCertificate } from './certificate.controller.js';
 import { getUserLanguages, addLanguage, updateLanguage, removeLanguage, getAllLanguages } from './language.controller.js';
 import { getSoftSkills, addSoftSkill, removeSoftSkill } from './softskill.controller.js';
+import { uploadAvatar, uploadBanner } from './profile.controller.js';
 import { authenticate } from '../../middlewares/authenticate.js';
+import uploadProfileImage from '../../middlewares/uploadProfileImage.js';
 
 const router = Router();
 
@@ -59,6 +61,52 @@ router.get('/profile', getProfile);
  *         description: Profile updated successfully
  */
 router.patch('/profile', updateProfile);
+
+/**
+ * @swagger
+ * /api/v1/users/profile/avatar:
+ *   post:
+ *     summary: Upload avatar image
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               avatar:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: Avatar uploaded successfully
+ */
+router.post('/profile/avatar', uploadProfileImage.single('avatar'), uploadAvatar);
+
+/**
+ * @swagger
+ * /api/v1/users/profile/banner:
+ *   post:
+ *     summary: Upload banner image
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               banner:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: Banner uploaded successfully
+ */
+router.post('/profile/banner', uploadProfileImage.single('banner'), uploadBanner);
 
 /**
  * @swagger

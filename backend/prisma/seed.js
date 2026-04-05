@@ -74,6 +74,94 @@ async function main() {
 
   console.log('--- Skills Seeded ---');
 
+  // 2.5 Languages - Comprehensive world languages list
+  const languages = [
+    // Major world languages
+    { name: 'Arabic', code: 'ar' },
+    { name: 'English', code: 'en' },
+    { name: 'French', code: 'fr' },
+    { name: 'Spanish', code: 'es' },
+    { name: 'German', code: 'de' },
+    { name: 'Chinese (Mandarin)', code: 'zh' },
+    { name: 'Japanese', code: 'ja' },
+    { name: 'Russian', code: 'ru' },
+    { name: 'Portuguese', code: 'pt' },
+    { name: 'Italian', code: 'it' },
+    { name: 'Turkish', code: 'tr' },
+    { name: 'Hindi', code: 'hi' },
+    { name: 'Korean', code: 'ko' },
+    { name: 'Dutch', code: 'nl' },
+    { name: 'Swedish', code: 'sv' },
+    // Additional European
+    { name: 'Polish', code: 'pl' },
+    { name: 'Greek', code: 'el' },
+    { name: 'Czech', code: 'cs' },
+    { name: 'Hungarian', code: 'hu' },
+    { name: 'Romanian', code: 'ro' },
+    { name: 'Ukrainian', code: 'uk' },
+    { name: 'Danish', code: 'da' },
+    { name: 'Finnish', code: 'fi' },
+    { name: 'Norwegian', code: 'no' },
+    { name: 'Serbian', code: 'sr' },
+    { name: 'Croatian', code: 'hr' },
+    { name: 'Bulgarian', code: 'bg' },
+    { name: 'Slovak', code: 'sk' },
+    { name: 'Slovenian', code: 'sl' },
+    { name: 'Lithuanian', code: 'lt' },
+    { name: 'Latvian', code: 'lv' },
+    { name: 'Estonian', code: 'et' },
+    // Middle East & North Africa
+    { name: 'Persian (Farsi)', code: 'fa' },
+    { name: 'Hebrew', code: 'he' },
+    { name: 'Amazigh (Berber)', code: 'ber' },
+    { name: 'Urdu', code: 'ur' },
+    { name: 'Kurdish', code: 'ku' },
+    // Asian
+    { name: 'Vietnamese', code: 'vi' },
+    { name: 'Thai', code: 'th' },
+    { name: 'Indonesian', code: 'id' },
+    { name: 'Malay', code: 'ms' },
+    { name: 'Tagalog (Filipino)', code: 'tl' },
+    { name: 'Bengali', code: 'bn' },
+    { name: 'Tamil', code: 'ta' },
+    { name: 'Telugu', code: 'te' },
+    { name: 'Marathi', code: 'mr' },
+    { name: 'Gujarati', code: 'gu' },
+    { name: 'Punjabi', code: 'pa' },
+    { name: 'Kannada', code: 'kn' },
+    { name: 'Malayalam', code: 'ml' },
+    { name: 'Nepali', code: 'ne' },
+    { name: 'Sinhala', code: 'si' },
+    { name: 'Burmese', code: 'my' },
+    { name: 'Khmer', code: 'km' },
+    // African
+    { name: 'Swahili', code: 'sw' },
+    { name: 'Amharic', code: 'am' },
+    { name: 'Yoruba', code: 'yo' },
+    { name: 'Zulu', code: 'zu' },
+    { name: 'Hausa', code: 'ha' },
+    { name: 'Igbo', code: 'ig' },
+    { name: 'Afrikaans', code: 'af' },
+    // Americas
+    { name: 'Quechua', code: 'qu' },
+    { name: 'Guarani', code: 'gn' },
+    // Other
+    { name: 'Esperanto', code: 'eo' },
+    { name: 'Sign Language (ASL)', code: 'ase' },
+    { name: 'Sign Language (BSL)', code: 'bfi' },
+    { name: 'Other', code: 'other' }
+  ];
+
+  for (const lang of languages) {
+    await prisma.languages.upsert({
+      where: { code: lang.code },
+      update: {},
+      create: lang
+    });
+  }
+
+  console.log('--- Languages Seeded ---');
+
   // 3. Demo Companies
   const c1 = await prisma.companies.upsert({
     where: { name: 'Chebka Digital Solutions' },
