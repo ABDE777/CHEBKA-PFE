@@ -12,6 +12,50 @@ export const getUnreadForUser = async (userId, limit = 50) => {
   });
 };
 
+export const getUserNotifications = async (userId, options = {}) => {
+  const {
+    page = 1,
+    limit = 20,
+    unreadOnly = false,
+    type = null,
+  } = options;
+
+  const skip = (page - 1) * limit;
+
+  const where = {
+    user_id: userId,
+  };
+
+  if (unreadOnly) {
+    where.is_read = false;
+  }
+
+  if (type) {
+    where.type = type;
+  }
+
+  const [notifications, total] = await Promise.all([
+    prisma.notifications.findMany({
+      where,
+      orderBy: { created_at: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.notifications.count({ where }),
+  ]);
+
+  return {
+    notifications,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+      hasNext: page * limit < total,
+    },
+  };
+};
+
 export const markAsRead = async (notificationId, userId) => {
   return await prisma.notifications.updateMany({
     where: { id: notificationId, user_id: userId },

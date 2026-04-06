@@ -3,6 +3,7 @@ import { getStats, listVerificationRequests, verifyCompany, listUsers, updateUse
 import { listReports, updateReport } from './report.controller.js';
 import { authenticate } from '../../middlewares/authenticate.js';
 import requireRole from '../../middlewares/requireRole.js';
+import prisma from '../../database/prisma.js';
 
 const router = Router();
 
@@ -172,6 +173,119 @@ router.patch('/users/:id', updateUser);
 
 /**
  * @swagger
+ * /api/v1/admin/users/{id}/role:
+ *   put:
+ *     summary: Update user role
+ *     tags: [Admin]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - role
+ *             properties:
+ *               role:
+ *                 type: string
+ *                 enum: [student, recruiter, admin]
+ *     responses:
+ *       200:
+ *         description: User role updated
+ */
+router.put('/users/:id/role', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { role } = req.body;
+
+        if (!role || !['student', 'recruiter', 'admin'].includes(role)) {
+            return res.status(400).json({
+                error: 'Invalid role',
+                message: 'Role must be student, recruiter, or admin'
+            });
+        }
+
+        const updatedUser = await prisma.users.update({
+            where: { id },
+            data: { global_role: role },
+            select: {
+                id: true,
+                username: true,
+                email: true,
+                global_role: true,
+            },
+        });
+
+        res.json({ success: true, data: updatedUser });
+    } catch (error) {
+        res.status(400).json({
+            error: 'Failed to update user role',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * @swagger
+ * /api/v1/admin/companies/{id}/verify:
+ *   put:
+ *     summary: Verify or unverify a company
+ *     tags: [Admin]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - verified
+ *             properties:
+ *               verified:
+ *                 type: boolean
+ *     responses:
+ *       200:
+ *         description: Company verification status updated
+ */
+router.put('/companies/:id/verify', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { verified } = req.body;
+
+        const updatedCompany = await prisma.companies.update({
+            where: { id },
+            data: {
+                is_verified: verified,
+                verified_at: verified ? new Date() : null,
+            },
+        });
+
+        res.json({ success: true, data: updatedCompany });
+    } catch (error) {
+        res.status(400).json({
+            error: 'Failed to update company verification',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * @swagger
  * /api/v1/admin/users/{id}:
  *   delete:
  *     summary: Delete a user
@@ -186,6 +300,121 @@ router.patch('/users/:id', updateUser);
  *       200:
  *         description: User deleted
  */
+router.delete('/users/:id', deleteUser);
+
+/**
+ * @swagger
+ * /api/v1/admin/users:
+ *   post:
+ *     summary: Create a new user
+ *     tags: [Admin]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               username: { type: string }
+ *               email: { type: string }
+ *               role: { type: string }
+ *     responses:
+ *       201:
+ *         description: User created
+ */
+router.post('/users', createUser);
+
+/**
+ * @swagger
+ * /api/v1/admin/analytics:
+ *   get:
+ *     summary: Get comprehensive platform analytics with charts data
+ *     tags: [Admin]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Analytics data for charts
+ */
+router.get('/analytics', getAnalytics);
+
+export default router;
+error: 'Failed to update user role',
+    message: error.message 
+    });
+  }
+});
+
+/**
+ * @swagger
+ * /api/v1/admin/users/{id}:
+ *   delete:
+ *     summary: Delete a user
+ *     tags: [Admin]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *     responses:
+ *       200:
+ *         description: User deleted
+ */
+router.delete('/users/:id', deleteUser);
+
+/**
+ * @swagger
+ * /api/v1/admin/users:
+ *   post:
+ *     summary: Create a new user
+ *     tags: [Admin]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               username: { type: string }
+ *               email: { type: string }
+ *               role: { type: string }
+ *     responses:
+ *       201:
+ *         description: User created
+ */
+router.post('/users', createUser);
+
+/**
+ * @swagger
+ * /api/v1/admin/analytics:
+ *   get:
+ *     summary: Get comprehensive platform analytics with charts data
+ *     tags: [Admin]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Analytics data for charts
+ */
+router.get('/analytics', getAnalytics);
+
+export default router;
+ * tags: [Admin]
+    * security:
+ * - BearerAuth: []
+    * parameters:
+ * - name: id
+    *         in: path
+        * required: true
+            * responses:
+ * 200:
+ * description: User deleted
+    */
 router.delete('/users/:id', deleteUser);
 
 /**
