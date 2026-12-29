@@ -1,0 +1,34 @@
+Titre du projet
+CHEBKA PFE — Plateforme Collaborative Académique, Carrière & Matching IA (RAG / pgvector)
+
+Description
+Conception et développement d’une plateforme full-stack unifiée reliant étudiants, diplômés, porteurs de projets, recruteurs et entreprises autour de la collaboration de projets, du recrutement intelligent et de la recherche sémantique.
+
+Architecture & Fonctionnalités principales :
+• Écosystème complet : profils & portfolios vérifiés, entreprises & demandes de vérification, projets collaboratifs (rôles, tâches, membres), offres d’emploi & candidatures, événements, fil d’actualité et messagerie temps réel (Socket.IO).
+• Assistant IA RAG personnalisé : chatbot qui s’appuie exclusivement sur les CV et documents vectorisés de l’utilisateur (PostgreSQL + pgvector, distance cosinus <=> isolée par owner_user_id) pour le coaching carrière et la simulation d’entretiens.
+• Microservice Python dédié : parsing de CV, extraction multi-formats (PDF, DOCX, OCR Tesseract) et génération d’embeddings vectoriels.
+• CV Builder interactif : création drag-and-drop à partir des données vérifiées du profil et export PDF backend.
+• Modèle SaaS Freemium : séparation global_role / subscription_tier (free / premium), rate limiting par palier via Redis et orchestration complète par Docker Compose.
+• Sécurité entreprise : authentification SSO via Keycloak, validation Zod, logs Pino, Swagger/OpenAPI et tests Jest / Supertest.
+
+Date de début
+02/04/2026
+
+Date de fin
+08/04/2026
+
+Technologies utilisées
+React, Redux Toolkit, RTK Query, Tailwind CSS, Node.js, Express.js, TypeScript, Prisma, PostgreSQL, pgvector, Python, LangChain, OpenAI API, Redis, Socket.IO, Keycloak, Docker Compose, Swagger/OpenAPI, Jest, Supertest
+
+Ajouter une compétence...
+- React.js & Redux Toolkit
+- Node.js / Express.js
+- TypeScript
+- PostgreSQL & pgvector
+- Intelligence Artificielle (RAG / Embeddings)
+- Python (Microservices & Parsing CV)
+- Keycloak (SSO / OAuth2)
+- Docker & Docker Compose
+- Redis (Cache & Rate Limiting)
+- Architecture Full-Stack
